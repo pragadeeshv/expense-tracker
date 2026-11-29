@@ -5,6 +5,7 @@ import authRouter from './auth.routes';
 import userRouter from './user.routes';
 import expenseRouter from './expense.routes';
 import dashboardRouter from './dashboard.routes';
+import sseRouter from './sse.routes';
 
 /**
  * Root API router — mounted at /api in app.ts.
@@ -57,5 +58,8 @@ router.use('/expenses', expenseRouter);
 
 // ─── Dashboard Routes ─────────────────────────────────────────────────────────
 router.use('/dashboard', dashboardRouter);
+
+// ─── SSE Event Routes ─────────────────────────────────────────────────────────
+router.use('/events', sseRouter);
 
 export default router;

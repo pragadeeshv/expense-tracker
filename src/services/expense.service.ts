@@ -13,6 +13,8 @@ import {
   buildApproveHistory,
   buildRejectHistory,
 } from './workflow.service';
+import { expenseEventEmitter, EXPENSE_UPDATED_EVENT } from '../utils/event-emitter';
+import type { ExpenseEvent } from '../utils/event-emitter';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -367,6 +369,14 @@ export async function submitExpense(expenseId: number, userId: number): Promise<
     return exp;
   });
 
+  expenseEventEmitter.emit(EXPENSE_UPDATED_EVENT, {
+    expenseId: updated.id,
+    status: finalStatus,
+    employeeId: expense.employee_id,
+    performedBy: userId,
+    timestamp: new Date().toISOString(),
+  } satisfies ExpenseEvent);
+
   return serializeExpense(updated as RawExpenseRecord);
 }
 
@@ -408,6 +418,14 @@ export async function approveExpense(
     return exp;
   });
 
+  expenseEventEmitter.emit(EXPENSE_UPDATED_EVENT, {
+    expenseId: updated.id,
+    status: ExpenseStatus.COMPLETED,
+    employeeId: expense.employee_id,
+    performedBy: adminId,
+    timestamp: new Date().toISOString(),
+  } satisfies ExpenseEvent);
+
   return serializeExpense(updated as RawExpenseRecord);
 }
 
@@ -447,6 +465,14 @@ export async function rejectExpense(
     });
     return exp;
   });
+
+  expenseEventEmitter.emit(EXPENSE_UPDATED_EVENT, {
+    expenseId: updated.id,
+    status: ExpenseStatus.REJECTED,
+    employeeId: expense.employee_id,
+    performedBy: adminId,
+    timestamp: new Date().toISOString(),
+  } satisfies ExpenseEvent);
 
   return serializeExpense(updated as RawExpenseRecord);
 }
