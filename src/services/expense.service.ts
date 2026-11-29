@@ -1,11 +1,22 @@
-import type { ExpenseStatus, ExpensePriority, UserRole, Prisma } from '@prisma/client';
+import { ExpenseStatus } from '@prisma/client';
+import type { ExpensePriority, UserRole, Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma';
-import { NotFoundError, ForbiddenError, ConflictError } from '../errors/app-error';
+import { NotFoundError, ForbiddenError, ConflictError, InternalServerError } from '../errors/app-error';
 import { buildPaginationMeta, calculateOffset } from '../utils/pagination';
 import type { PaginationMeta } from '../utils/pagination';
 import type { CreateExpenseInput, UpdateExpenseInput, ExpenseListQuery } from '../schemas/expense.schema';
+import { env } from '../config/env';
+import {
+  assertTransition,
+  buildAutoApprovalHistory,
+  buildManualApprovalHistory,
+  buildApproveHistory,
+  buildRejectHistory,
+} from './workflow.service';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
+
+export type SerializedExpense = ExpenseRecord;
 
 export interface ExpenseRecord {
   id: number;
@@ -300,4 +311,142 @@ export async function removeExpense(
   await prisma.expense.delete({ where: { id: expenseId } });
 
   return { message: 'Expense deleted' };
+}
+
+// ─── Workflow Helpers ─────────────────────────────────────────────────────────
+
+async function getSystemActorId(): Promise<number> {
+  const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
+  if (!admin) throw new InternalServerError('No admin user found for system actor');
+  return admin.id;
+}
+
+// ─── Workflow Service Functions ───────────────────────────────────────────────
+
+/**
+ * AUTO-1..8, WF-TRANS-1..3: Submit an expense.
+ * - amount < AUTO_APPROVE_THRESHOLD: DRAFT -> SUBMITTED -> PROCESSING -> APPROVED -> COMPLETED (4 history entries)
+ * - amount >= AUTO_APPROVE_THRESHOLD: DRAFT -> SUBMITTED -> PROCESSING -> APPROVAL_REQUIRED (3 history entries)
+ * All status updates and history inserts happen in a single $transaction.
+ */
+export async function submitExpense(expenseId: number, userId: number): Promise<SerializedExpense> {
+  const expense = await prisma.expense.findUnique({
+    where: { id: expenseId },
+    select: { id: true, employee_id: true, status: true, amount: true },
+  });
+
+  if (!expense) throw new NotFoundError('Expense');
+
+  // Ownership check: only owner can submit (admins could also submit, but USER can only submit own)
+  if (expense.employee_id !== userId) {
+    throw new ForbiddenError('You can only access your own expenses');
+  }
+
+  // Validate transition from DRAFT -> SUBMITTED (throws 409 if not DRAFT)
+  assertTransition(expense.status, ExpenseStatus.SUBMITTED);
+
+  const systemActorId = await getSystemActorId();
+
+  const threshold = env.AUTO_APPROVE_THRESHOLD;
+  const isAutoApprove = (expense.amount as unknown as { toNumber: () => number }).toNumber() < threshold;
+
+  const finalStatus = isAutoApprove ? ExpenseStatus.COMPLETED : ExpenseStatus.APPROVAL_REQUIRED;
+  const historyEntries = isAutoApprove
+    ? buildAutoApprovalHistory(userId, systemActorId)
+    : buildManualApprovalHistory(userId, systemActorId);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const exp = await tx.expense.update({
+      where: { id: expenseId },
+      data: { status: finalStatus },
+      select: EXPENSE_SELECT,
+    });
+    await tx.expenseHistory.createMany({
+      data: historyEntries.map((h) => ({ expense_id: expenseId, ...h, comments: h.comments ?? null })),
+    });
+    return exp;
+  });
+
+  return serializeExpense(updated as RawExpenseRecord);
+}
+
+/**
+ * APPR-1..7: Admin approves an APPROVAL_REQUIRED expense.
+ * APPROVAL_REQUIRED -> APPROVED -> COMPLETED in one $transaction.
+ * Self-approval is blocked (APPR-3).
+ */
+export async function approveExpense(
+  expenseId: number,
+  adminId: number,
+  comments?: string,
+): Promise<SerializedExpense> {
+  const expense = await prisma.expense.findUnique({
+    where: { id: expenseId },
+    select: { id: true, status: true, employee_id: true },
+  });
+
+  if (!expense) throw new NotFoundError('Expense');
+
+  // APPR-3: Self-approval prevention
+  if (expense.employee_id === adminId) throw new ForbiddenError('Cannot approve your own expense');
+
+  // APPR-2: Must be APPROVAL_REQUIRED -> APPROVED transition
+  assertTransition(expense.status, ExpenseStatus.APPROVED);
+
+  const systemActorId = await getSystemActorId();
+  const historyEntries = buildApproveHistory(adminId, systemActorId, comments);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const exp = await tx.expense.update({
+      where: { id: expenseId },
+      data: { status: ExpenseStatus.COMPLETED },
+      select: EXPENSE_SELECT,
+    });
+    await tx.expenseHistory.createMany({
+      data: historyEntries.map((h) => ({ expense_id: expenseId, ...h, comments: h.comments ?? null })),
+    });
+    return exp;
+  });
+
+  return serializeExpense(updated as RawExpenseRecord);
+}
+
+/**
+ * REJ-1..9: Admin rejects an APPROVAL_REQUIRED expense with a mandatory comment.
+ * APPROVAL_REQUIRED -> REJECTED (terminal).
+ * Self-rejection is blocked (REJ-4).
+ */
+export async function rejectExpense(
+  expenseId: number,
+  adminId: number,
+  comments: string,
+): Promise<SerializedExpense> {
+  const expense = await prisma.expense.findUnique({
+    where: { id: expenseId },
+    select: { id: true, status: true, employee_id: true },
+  });
+
+  if (!expense) throw new NotFoundError('Expense');
+
+  // REJ-4: Self-rejection prevention
+  if (expense.employee_id === adminId) throw new ForbiddenError('Cannot reject your own expense');
+
+  // REJ-2: Must be APPROVAL_REQUIRED -> REJECTED transition
+  assertTransition(expense.status, ExpenseStatus.REJECTED);
+
+  const historyEntries = buildRejectHistory(adminId, comments);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const exp = await tx.expense.update({
+      where: { id: expenseId },
+      data: { status: ExpenseStatus.REJECTED },
+      select: EXPENSE_SELECT,
+    });
+    await tx.expenseHistory.createMany({
+      data: historyEntries.map((h) => ({ expense_id: expenseId, ...h, comments: h.comments ?? null })),
+    });
+    return exp;
+  });
+
+  return serializeExpense(updated as RawExpenseRecord);
 }

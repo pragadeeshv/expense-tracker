@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import * as expenseService from '../services/expense.service';
 import type { CreateExpenseInput, UpdateExpenseInput, ExpenseListQuery } from '../schemas/expense.schema';
+import type { ApproveExpenseInput, RejectExpenseInput } from '../schemas/expense.schema';
 
 export async function createExpense(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -57,6 +58,41 @@ export async function removeExpense(req: Request, res: Response, next: NextFunct
     const role = req.user!.role;
     const expenseId = req.params['id'] as unknown as number;
     const result = await expenseService.removeExpense(expenseId, userId, role);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function submitExpenseHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const expenseId = req.params['id'] as unknown as number;
+    const userId = req.user!.id;
+    const result = await expenseService.submitExpense(expenseId, userId);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function approveExpenseHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const expenseId = req.params['id'] as unknown as number;
+    const adminId = req.user!.id;
+    const { comments } = req.body as ApproveExpenseInput;
+    const result = await expenseService.approveExpense(expenseId, adminId, comments);
+    res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function rejectExpenseHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const expenseId = req.params['id'] as unknown as number;
+    const adminId = req.user!.id;
+    const { comments } = req.body as RejectExpenseInput;
+    const result = await expenseService.rejectExpense(expenseId, adminId, comments);
     res.status(200).json({ success: true, data: result });
   } catch (err) {
     next(err);
