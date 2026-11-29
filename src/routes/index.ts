@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
 import authRouter from './auth.routes';
 import userRouter from './user.routes';
+import expenseRouter from './expense.routes';
 
 /**
  * Root API router — mounted at /api in app.ts.
@@ -49,5 +50,8 @@ router.use('/auth', authRouter);
 
 // ─── User Routes ─────────────────────────────────────────────────────────────
 router.use('/users', userRouter);
+
+// ─── Expense Routes ───────────────────────────────────────────────────────────
+router.use('/expenses', expenseRouter);
 
 export default router;
