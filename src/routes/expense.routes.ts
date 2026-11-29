@@ -20,6 +20,7 @@ import {
   submitExpenseHandler,
   approveExpenseHandler,
   rejectExpenseHandler,
+  getExpenseHistoryHandler,
 } from '../controllers/expense.controller';
 
 const router = Router();
@@ -34,6 +35,10 @@ router.get('/:id', authenticate, validate({ params: expenseIdParamSchema }), get
 router.patch('/:id', authenticate, validate({ params: expenseIdParamSchema, body: updateExpenseSchema }), updateExpense);
 // eslint-disable-next-line @typescript-eslint/no-misused-promises
 router.delete('/:id', authenticate, validate({ params: expenseIdParamSchema }), removeExpense);
+
+// Audit history route
+// eslint-disable-next-line @typescript-eslint/no-misused-promises
+router.get('/:id/history', authenticate, validate({ params: expenseIdParamSchema }), getExpenseHistoryHandler);
 
 // Workflow routes
 // eslint-disable-next-line @typescript-eslint/no-misused-promises

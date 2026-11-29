@@ -98,3 +98,15 @@ export async function rejectExpenseHandler(req: Request, res: Response, next: Ne
     next(err);
   }
 }
+
+export async function getExpenseHistoryHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const expenseId = req.params['id'] as unknown as number;
+    const userId = req.user!.id;
+    const role = req.user!.role;
+    const history = await expenseService.getExpenseHistory(expenseId, userId, role);
+    res.json({ success: true, data: history });
+  } catch (err) {
+    next(err);
+  }
+}

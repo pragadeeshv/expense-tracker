@@ -450,3 +450,63 @@ export async function rejectExpense(
 
   return serializeExpense(updated as RawExpenseRecord);
 }
+
+// ─── Audit History ────────────────────────────────────────────────────────────
+
+export interface HistoryPerformer {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface ExpenseHistoryEntry {
+  id: number;
+  expense_id: number;
+  from_status: ExpenseStatus | null;
+  to_status: ExpenseStatus;
+  comments: string | null;
+  created_at: Date;
+  performer: HistoryPerformer;
+}
+
+/**
+ * HIST-1..4: Retrieve audit history for an expense.
+ * - Throws NotFoundError if expense does not exist.
+ * - Throws ForbiddenError if USER is not the owner.
+ * - Returns history entries ordered by created_at ASC, with performer info (no password_hash).
+ */
+export async function getExpenseHistory(
+  expenseId: number,
+  userId: number,
+  role: UserRole,
+): Promise<ExpenseHistoryEntry[]> {
+  const expense = await prisma.expense.findUnique({
+    where: { id: expenseId },
+    select: { id: true, employee_id: true },
+  });
+
+  if (!expense) throw new NotFoundError('Expense not found');
+
+  if (role !== 'ADMIN' && expense.employee_id !== userId) {
+    throw new ForbiddenError('Access denied');
+  }
+
+  const entries = await prisma.expenseHistory.findMany({
+    where: { expense_id: expenseId },
+    orderBy: { created_at: 'asc' },
+    select: {
+      id: true,
+      expense_id: true,
+      from_status: true,
+      to_status: true,
+      comments: true,
+      created_at: true,
+      performer: {
+        select: { id: true, name: true, email: true, role: true },
+      },
+    },
+  });
+
+  return entries;
+}
