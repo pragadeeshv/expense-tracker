@@ -1,0 +1,31 @@
+---
+description: Project context and implementation guidelines
+alwaysApply: true
+---
+
+# Project Context
+
+Expense Management and Approval Platform.
+
+## Source of Truth
+
+- docs/PRD.md
+- docs/TECHNICAL_DESIGN.md
+- docs/DATABASE_DESIGN.md
+- docs/BUSINESS_RULES.md
+- docs/API_SPECIFICATION.md
+- docs/IMPLEMENTATION_PLAN.md
+- docs/TEST_PLAN.md
+
+## Rules
+
+- Read relevant documentation before implementation.
+- Follow the approved implementation plan.
+- Implement only the requested phase.
+- Do not introduce unnecessary features.
+- Do not change business rules without approval.
+- Do not change database schemas or API contracts
+  without approval.
+- Report conflicting or missing requirements.
+- Focus on backend implementation first.
+- Do not implement frontend unless requested.

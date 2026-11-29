@@ -1,0 +1,49 @@
+---
+description: Backend architecture and coding standards
+globs: "backend/**/*"
+alwaysApply: false
+---
+
+# Backend Standards
+
+## Technology Stack
+
+- Node.js
+- Express.js
+- TypeScript
+- PostgreSQL
+- Prisma ORM
+- JWT
+- bcrypt
+- Zod
+- Pino
+- SSE
+
+## Architecture
+
+- Follow layered architecture.
+- Keep controllers thin.
+- Implement business logic in services.
+- Separate database access from business logic.
+- Use reusable middleware.
+- Follow SOLID and DRY principles.
+- Avoid unnecessary abstractions.
+
+## Coding Standards
+
+- Enable TypeScript strict mode.
+- Avoid explicit any.
+- Use meaningful names.
+- Use async/await.
+- Implement centralized error handling.
+- Follow consistent API response formats.
+
+## Security
+
+- Validate all incoming requests.
+- Enforce authentication and authorization.
+- Verify resource ownership.
+- Never expose password hashes.
+- Never hardcode secrets.
+- Use transactions for workflow transitions.
+- Prevent invalid and concurrent transitions.

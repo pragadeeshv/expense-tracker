@@ -1,0 +1,32 @@
+---
+description: Testing and implementation verification
+globs: "backend/**/*"
+alwaysApply: false
+---
+
+# Testing Standards
+
+- Use Jest and Supertest.
+- Write tests alongside implementation.
+- Test successful and failure scenarios.
+- Test authentication and authorization.
+- Test input validation.
+- Test resource ownership.
+- Test workflow transitions.
+- Test threshold boundary values.
+- Test concurrent approval requests.
+- Use a separate test database.
+
+## Definition of Done
+
+Before marking a task complete:
+
+1. Implementation is complete.
+2. Type checking passes.
+3. Linting passes.
+4. Automated tests pass.
+5. API contracts match documentation.
+6. No unrelated files are modified.
+7. Implementation progress is updated.
+
+Do not mark incomplete or unverified tasks as done.
