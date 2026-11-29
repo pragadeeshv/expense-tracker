@@ -1,18 +1,24 @@
 import { PrismaClient, ExpenseStatus, ExpensePriority, UserRole, UserStatus } from '@prisma/client';
+import bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
+const SALT_ROUNDS = 10;
 
 async function main(): Promise<void> {
   console.log('🌱 Seeding database...');
 
+  // Pre-hash passwords so seed is idempotent and secure
+  const userPasswordHash = await bcrypt.hash('password123', SALT_ROUNDS);
+  const adminPasswordHash = await bcrypt.hash('admin123', SALT_ROUNDS);
+
   // ─── Users ────────────────────────────────────────────────────────────────
   const john = await prisma.user.upsert({
     where: { email: 'john@example.com' },
-    update: {},
+    update: { password_hash: userPasswordHash },
     create: {
       name: 'John Doe',
       email: 'john@example.com',
-      password_hash: 'password123',
+      password_hash: userPasswordHash,
       role: UserRole.USER,
       status: UserStatus.ACTIVE,
     },
@@ -20,11 +26,11 @@ async function main(): Promise<void> {
 
   const jane = await prisma.user.upsert({
     where: { email: 'jane@example.com' },
-    update: {},
+    update: { password_hash: userPasswordHash },
     create: {
       name: 'Jane Smith',
       email: 'jane@example.com',
-      password_hash: 'password123',
+      password_hash: userPasswordHash,
       role: UserRole.USER,
       status: UserStatus.ACTIVE,
     },
@@ -32,11 +38,11 @@ async function main(): Promise<void> {
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@example.com' },
-    update: {},
+    update: { password_hash: adminPasswordHash },
     create: {
       name: 'Admin User',
       email: 'admin@example.com',
-      password_hash: 'admin123',
+      password_hash: adminPasswordHash,
       role: UserRole.ADMIN,
       status: UserStatus.ACTIVE,
     },
