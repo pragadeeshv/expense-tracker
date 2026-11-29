@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
 import authRouter from './auth.routes';
+import userRouter from './user.routes';
 
 /**
  * Root API router — mounted at /api in app.ts.
@@ -45,5 +46,8 @@ router.get('/health', async (_req: Request, res: Response) => {
 
 // ─── Auth Routes ─────────────────────────────────────────────────────────────
 router.use('/auth', authRouter);
+
+// ─── User Routes ─────────────────────────────────────────────────────────────
+router.use('/users', userRouter);
 
 export default router;
