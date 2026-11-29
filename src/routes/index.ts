@@ -4,6 +4,7 @@ import { prisma } from '../utils/prisma';
 import authRouter from './auth.routes';
 import userRouter from './user.routes';
 import expenseRouter from './expense.routes';
+import dashboardRouter from './dashboard.routes';
 
 /**
  * Root API router — mounted at /api in app.ts.
@@ -53,5 +54,8 @@ router.use('/users', userRouter);
 
 // ─── Expense Routes ───────────────────────────────────────────────────────────
 router.use('/expenses', expenseRouter);
+
+// ─── Dashboard Routes ─────────────────────────────────────────────────────────
+router.use('/dashboard', dashboardRouter);
 
 export default router;
