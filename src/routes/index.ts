@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
+import { prisma } from '../utils/prisma';
 
 /**
  * Root API router — mounted at /api in app.ts.
  *
  * Routes added per phase:
  *   Phase 1: GET /health
+ *   Phase 2: DB connectivity check added to /health
  *   Phase 3: auth routes
  *   Phase 4: user routes
  *   Phase 5: expense CRUD routes
@@ -17,14 +19,27 @@ import type { Request, Response } from 'express';
 const router = Router();
 
 // ─── Health Check ───────────────────────────────────────────────────────────
-router.get('/health', (_req: Request, res: Response) => {
-  res.status(200).json({
-    success: true,
-    data: {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-    },
-  });
+// eslint-disable-next-line @typescript-eslint/no-misused-promises
+router.get('/health', async (_req: Request, res: Response) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({
+      success: true,
+      data: {
+        status: 'ok',
+        db: 'connected',
+        timestamp: new Date().toISOString(),
+      },
+    });
+  } catch {
+    res.status(503).json({
+      success: false,
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Database connection failed',
+      },
+    });
+  }
 });
 
 export default router;
