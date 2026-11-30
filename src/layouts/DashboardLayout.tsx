@@ -3,13 +3,18 @@ import { Outlet } from 'react-router-dom';
 import { Box, Toolbar } from '@mui/material';
 import Sidebar, { DRAWER_WIDTH } from './Sidebar';
 import Header from './Header';
+import { useExpenseSSE } from '../hooks/useExpenseSSE';
 
 export default function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { connectionState } = useExpenseSSE();
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <Header onMenuClick={() => setMobileOpen((prev) => !prev)} />
+      <Header
+        onMenuClick={() => setMobileOpen((prev) => !prev)}
+        sseConnectionState={connectionState}
+      />
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
 
       <Box
@@ -21,7 +26,6 @@ export default function DashboardLayout() {
           minHeight: '100vh',
         }}
       >
-        {/* Toolbar spacer so content clears the AppBar */}
         <Toolbar />
         <Box sx={{ p: 3 }}>
           <Outlet />

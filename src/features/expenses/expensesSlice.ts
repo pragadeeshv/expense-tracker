@@ -92,6 +92,15 @@ const expensesSlice = createSlice({
     removeExpense(state, action: PayloadAction<number>) {
       state.items = state.items.filter((e) => e.id !== action.payload);
     },
+    updateExpenseStatus(
+      state,
+      action: PayloadAction<{ expenseId: number; toStatus: ExpenseDTO['status'] }>,
+    ) {
+      const item = state.items.find((e) => e.id === action.payload.expenseId);
+      if (item) {
+        item.status = action.payload.toStatus;
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -111,5 +120,6 @@ const expensesSlice = createSlice({
   },
 });
 
-export const { setFilter, setPage, resetFilter, upsertExpense, removeExpense } = expensesSlice.actions;
+export const { setFilter, setPage, resetFilter, upsertExpense, removeExpense, updateExpenseStatus } =
+  expensesSlice.actions;
 export default expensesSlice.reducer;

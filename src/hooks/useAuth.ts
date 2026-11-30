@@ -7,7 +7,7 @@ export function useAuth() {
 
   const isAuthenticated = status === 'authenticated';
   const isAdmin = user?.role === 'ADMIN';
-  const isLoading = status === 'loading' || status === 'idle';
+  const isLoading = status === 'loading' || (status === 'idle' && token !== null);
 
   const handleLogout = () => {
     dispatch(logout());

@@ -1,32 +1,48 @@
-# React + TypeScript + Vite
+# Expense Tracker — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite SPA for the Expense Management & Approval platform.
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 20+
+- Backend API running at `http://localhost:3000` (see `expense-tracker-api`)
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cp .env.example .env
+npm install --legacy-peer-deps
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+App: [http://localhost:5173](http://localhost:5173)
+
+### Environment
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VITE_API_BASE_URL` | `http://localhost:3000/api` | REST + SSE base URL |
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start Vite dev server (proxies `/api` to backend) |
+| `npm run build` | Typecheck + production build |
+| `npm run lint` | ESLint |
+| `npm test` | Jest unit tests |
+| `npm run test:coverage` | Tests with coverage thresholds |
+
+## Demo credentials
+
+- **Admin:** `admin@example.com` / `Admin@123`
+- **Employee:** `john.doe@example.com` / `Employee@123`
+
+## Architecture
+
+- **State:** Redux Toolkit (`src/features/*/`)
+- **API:** Axios (`src/services/apiClient.ts`)
+- **Real-time:** SSE at `GET /events/stream?token=` (`src/hooks/useExpenseSSE.ts`)
+- **UI:** MUI v9, React Router v7, React Hook Form + Zod
+
+See `../docs/FRONTEND_IMPLEMENTATION_PLAN.md` for the phase-by-phase build plan.

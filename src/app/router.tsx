@@ -10,13 +10,7 @@ import ExpenseFormPage from '../features/expenses/ExpenseFormPage';
 import ExpenseDetailPage from '../features/expenses/ExpenseDetailPage';
 import ApprovalsPage from '../features/approvals/ApprovalsPage';
 import UserManagementPage from '../features/users/UserManagementPage';
-
-// Lazy placeholders — will be replaced in later phases
-const NotFoundPage = () => (
-  <div style={{ padding: 24 }}>
-    <h2>404 – Page not found</h2>
-  </div>
-);
+import NotFoundPage from '../features/NotFoundPage';
 
 export const router = createBrowserRouter([
   // Public auth routes

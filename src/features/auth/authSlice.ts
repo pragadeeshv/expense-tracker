@@ -13,10 +13,12 @@ export interface AuthState {
   error: string | null;
 }
 
+const storedToken = localStorage.getItem(TOKEN_KEY);
+
 const initialState: AuthState = {
-  token: localStorage.getItem(TOKEN_KEY),
+  token: storedToken,
   user: null,
-  status: 'idle',
+  status: storedToken ? 'idle' : 'unauthenticated',
   error: null,
 };
 

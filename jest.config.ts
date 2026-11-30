@@ -1,11 +1,26 @@
 import type { Config } from 'jest';
 
 const config: Config = {
-  preset: 'ts-jest',
   testEnvironment: 'jsdom',
+  transform: {
+    '^.+\\.(t|j)sx?$': [
+      '@swc/jest',
+      {
+        jsc: {
+          parser: { syntax: 'typescript', tsx: true },
+          transform: { react: { runtime: 'automatic' } },
+        },
+      },
+    ],
+  },
   roots: ['<rootDir>/src'],
-  testMatch: ['**/__tests__/**/*.test.ts(x)?', '**/tests/**/*.test.ts(x)?'],
-  setupFilesAfterFramework: ['<rootDir>/src/tests/setup.ts'],
+  testMatch: [
+    '**/__tests__/**/*.test.ts(x)?',
+    '**/tests/**/*.test.ts(x)?',
+    '**/*.test.ts',
+    '**/*.test.tsx',
+  ],
+  setupFilesAfterEnv: ['<rootDir>/src/tests/setup.ts'],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/main.tsx',

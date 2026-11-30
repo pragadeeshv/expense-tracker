@@ -16,13 +16,27 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import type { SSEConnectionState } from '../hooks/useExpenseSSE';
 import { DRAWER_WIDTH } from './Sidebar';
 
 interface HeaderProps {
   onMenuClick: () => void;
+  sseConnectionState?: SSEConnectionState;
 }
 
-export default function Header({ onMenuClick }: HeaderProps) {
+function sseTooltip(state: SSEConnectionState | undefined): string {
+  if (state === 'connected') return 'Real-time updates active';
+  if (state === 'connecting') return 'Connecting to real-time updates…';
+  return 'Real-time updates disconnected';
+}
+
+function sseDotColour(state: SSEConnectionState | undefined): string {
+  if (state === 'connected') return '#2e7d32';
+  if (state === 'connecting') return '#f9a825';
+  return '#c62828';
+}
+
+export default function Header({ onMenuClick, sseConnectionState }: HeaderProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -67,6 +81,23 @@ export default function Header({ onMenuClick }: HeaderProps) {
         </IconButton>
 
         <Box sx={{ flexGrow: 1 }} />
+
+        {sseConnectionState !== undefined && (
+          <Tooltip title={sseTooltip(sseConnectionState)}>
+            <Box
+              role="status"
+              aria-label={sseTooltip(sseConnectionState)}
+              sx={{
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                bgcolor: sseDotColour(sseConnectionState),
+                mr: 2,
+                flexShrink: 0,
+              }}
+            />
+          </Tooltip>
+        )}
 
         {/* Role badge */}
         {user && (
