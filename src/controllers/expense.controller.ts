@@ -31,7 +31,7 @@ export async function getExpenseById(req: Request, res: Response, next: NextFunc
   try {
     const userId = req.user!.id;
     const role = req.user!.role;
-    const expenseId = req.params['id'] as unknown as number;
+    const expenseId = parseInt(req.params['id'], 10);
     const expense = await expenseService.getExpenseById(expenseId, userId, role);
     res.status(200).json({ success: true, data: expense });
   } catch (err) {
@@ -43,7 +43,7 @@ export async function updateExpense(req: Request, res: Response, next: NextFunct
   try {
     const userId = req.user!.id;
     const role = req.user!.role;
-    const expenseId = req.params['id'] as unknown as number;
+    const expenseId = parseInt(req.params['id'], 10);
     const data = req.body as UpdateExpenseInput;
     const expense = await expenseService.updateExpense(expenseId, userId, role, data);
     res.status(200).json({ success: true, data: expense });
@@ -56,7 +56,7 @@ export async function removeExpense(req: Request, res: Response, next: NextFunct
   try {
     const userId = req.user!.id;
     const role = req.user!.role;
-    const expenseId = req.params['id'] as unknown as number;
+    const expenseId = parseInt(req.params['id'], 10);
     const result = await expenseService.removeExpense(expenseId, userId, role);
     res.status(200).json({ success: true, data: result });
   } catch (err) {
@@ -66,9 +66,10 @@ export async function removeExpense(req: Request, res: Response, next: NextFunct
 
 export async function submitExpenseHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const expenseId = req.params['id'] as unknown as number;
+    const expenseId = parseInt(req.params['id'], 10);
     const userId = req.user!.id;
-    const result = await expenseService.submitExpense(expenseId, userId);
+    const role = req.user!.role;
+    const result = await expenseService.submitExpense(expenseId, userId, role);
     res.status(200).json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -77,7 +78,7 @@ export async function submitExpenseHandler(req: Request, res: Response, next: Ne
 
 export async function approveExpenseHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const expenseId = req.params['id'] as unknown as number;
+    const expenseId = parseInt(req.params['id'], 10);
     const adminId = req.user!.id;
     const { comments } = req.body as ApproveExpenseInput;
     const result = await expenseService.approveExpense(expenseId, adminId, comments);
@@ -89,7 +90,7 @@ export async function approveExpenseHandler(req: Request, res: Response, next: N
 
 export async function rejectExpenseHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const expenseId = req.params['id'] as unknown as number;
+    const expenseId = parseInt(req.params['id'], 10);
     const adminId = req.user!.id;
     const { comments } = req.body as RejectExpenseInput;
     const result = await expenseService.rejectExpense(expenseId, adminId, comments);
@@ -101,7 +102,7 @@ export async function rejectExpenseHandler(req: Request, res: Response, next: Ne
 
 export async function getExpenseHistoryHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const expenseId = req.params['id'] as unknown as number;
+    const expenseId = parseInt(req.params['id'], 10);
     const userId = req.user!.id;
     const role = req.user!.role;
     const history = await expenseService.getExpenseHistory(expenseId, userId, role);

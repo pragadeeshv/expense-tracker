@@ -1,4 +1,7 @@
 import { ExpenseStatus, UserRole } from '@prisma/client';
+
+// All statuses that must always appear in byStatus (DASH-5)
+const ALL_STATUSES = Object.values(ExpenseStatus);
 import { prisma } from '../utils/prisma';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -77,8 +80,11 @@ export async function getDashboardStats(userId: number, role: UserRole): Promise
     }),
   ]);
 
-  // Build byStatus map
+  // Build byStatus map — DASH-5: all 8 statuses always present, even if count is 0
   const byStatus: Record<string, number> = {};
+  for (const s of ALL_STATUSES) {
+    byStatus[s] = 0;
+  }
   for (const group of statusGroups) {
     byStatus[group.status] = group._count.id;
   }

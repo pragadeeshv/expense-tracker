@@ -15,34 +15,15 @@ import {
 } from './workflow.service';
 import { expenseEventEmitter, EXPENSE_UPDATED_EVENT } from '../utils/event-emitter';
 import type { ExpenseEvent } from '../utils/event-emitter';
+import { toExpenseDTO, toHistoryEntryDTO } from '../utils/dto';
+import type { ExpenseDTO, HistoryEntryDTO } from '../utils/dto';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type SerializedExpense = ExpenseRecord;
-
-export interface ExpenseRecord {
-  id: number;
-  title: string;
-  employee_id: number;
-  department: string;
-  category: string;
-  amount: number;
-  expense_date: Date;
-  description: string | null;
-  priority: ExpensePriority;
-  status: ExpenseStatus;
-  created_by: number;
-  created_at: Date;
-  updated_at: Date;
-  employee: {
-    id: number;
-    name: string;
-    email: string;
-  };
-}
+export type SerializedExpense = ExpenseDTO;
 
 export interface ExpenseListResult {
-  expenses: ExpenseRecord[];
+  expenses: ExpenseDTO[];
   meta: PaginationMeta;
 }
 
@@ -91,11 +72,11 @@ const EXPENSE_SELECT = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function serializeExpense(expense: RawExpenseRecord): ExpenseRecord {
-  return {
+function serializeExpense(expense: RawExpenseRecord): ExpenseDTO {
+  return toExpenseDTO({
     ...expense,
     amount: expense.amount.toNumber(),
-  };
+  });
 }
 
 function assertOwnership(
@@ -123,7 +104,7 @@ function assertDraftStatus(expense: { status: ExpenseStatus }, action: string): 
 export async function createExpense(
   userId: number,
   data: CreateExpenseInput,
-): Promise<ExpenseRecord> {
+): Promise<ExpenseDTO> {
   const { expenseDate, ...rest } = data;
 
   const result = await prisma.$transaction(async (tx) => {
@@ -234,7 +215,7 @@ export async function getExpenseById(
   expenseId: number,
   userId: number,
   role: UserRole,
-): Promise<ExpenseRecord> {
+): Promise<ExpenseDTO> {
   const expense = await prisma.expense.findUnique({
     where: { id: expenseId },
     select: EXPENSE_SELECT,
@@ -258,7 +239,7 @@ export async function updateExpense(
   userId: number,
   role: UserRole,
   data: UpdateExpenseInput,
-): Promise<ExpenseRecord> {
+): Promise<ExpenseDTO> {
   const expense = await prisma.expense.findUnique({
     where: { id: expenseId },
     select: { id: true, employee_id: true, status: true },
@@ -331,7 +312,11 @@ async function getSystemActorId(): Promise<number> {
  * - amount >= AUTO_APPROVE_THRESHOLD: DRAFT -> SUBMITTED -> PROCESSING -> APPROVAL_REQUIRED (3 history entries)
  * All status updates and history inserts happen in a single $transaction.
  */
-export async function submitExpense(expenseId: number, userId: number): Promise<SerializedExpense> {
+export async function submitExpense(
+  expenseId: number,
+  userId: number,
+  role: UserRole,
+): Promise<SerializedExpense> {
   const expense = await prisma.expense.findUnique({
     where: { id: expenseId },
     select: { id: true, employee_id: true, status: true, amount: true },
@@ -339,8 +324,8 @@ export async function submitExpense(expenseId: number, userId: number): Promise<
 
   if (!expense) throw new NotFoundError('Expense');
 
-  // Ownership check: only owner can submit (admins could also submit, but USER can only submit own)
-  if (expense.employee_id !== userId) {
+  // H-5: ADMIN can submit any expense; USER can only submit their own (AUTHZ-3)
+  if (role !== 'ADMIN' && expense.employee_id !== userId) {
     throw new ForbiddenError('You can only access your own expenses');
   }
 
@@ -371,7 +356,8 @@ export async function submitExpense(expenseId: number, userId: number): Promise<
 
   expenseEventEmitter.emit(EXPENSE_UPDATED_EVENT, {
     expenseId: updated.id,
-    status: finalStatus,
+    fromStatus: ExpenseStatus.DRAFT,
+    toStatus: finalStatus,
     employeeId: expense.employee_id,
     performedBy: userId,
     timestamp: new Date().toISOString(),
@@ -420,7 +406,8 @@ export async function approveExpense(
 
   expenseEventEmitter.emit(EXPENSE_UPDATED_EVENT, {
     expenseId: updated.id,
-    status: ExpenseStatus.COMPLETED,
+    fromStatus: ExpenseStatus.APPROVAL_REQUIRED,
+    toStatus: ExpenseStatus.COMPLETED,
     employeeId: expense.employee_id,
     performedBy: adminId,
     timestamp: new Date().toISOString(),
@@ -468,7 +455,8 @@ export async function rejectExpense(
 
   expenseEventEmitter.emit(EXPENSE_UPDATED_EVENT, {
     expenseId: updated.id,
-    status: ExpenseStatus.REJECTED,
+    fromStatus: ExpenseStatus.APPROVAL_REQUIRED,
+    toStatus: ExpenseStatus.REJECTED,
     employeeId: expense.employee_id,
     performedBy: adminId,
     timestamp: new Date().toISOString(),
@@ -479,40 +467,25 @@ export async function rejectExpense(
 
 // ─── Audit History ────────────────────────────────────────────────────────────
 
-export interface HistoryPerformer {
-  id: number;
-  name: string;
-  email: string;
-  role: UserRole;
-}
-
-export interface ExpenseHistoryEntry {
-  id: number;
-  expense_id: number;
-  from_status: ExpenseStatus | null;
-  to_status: ExpenseStatus;
-  comments: string | null;
-  created_at: Date;
-  performer: HistoryPerformer;
-}
-
 /**
- * HIST-1..4: Retrieve audit history for an expense.
+ * HIST-1..8: Retrieve audit history for an expense.
  * - Throws NotFoundError if expense does not exist.
  * - Throws ForbiddenError if USER is not the owner.
  * - Returns history entries ordered by created_at ASC, with performer info (no password_hash).
+ * - Maps to camelCase HistoryEntryDTO per API_SPECIFICATION.md §7.1.
  */
 export async function getExpenseHistory(
   expenseId: number,
   userId: number,
   role: UserRole,
-): Promise<ExpenseHistoryEntry[]> {
+): Promise<HistoryEntryDTO[]> {
   const expense = await prisma.expense.findUnique({
     where: { id: expenseId },
     select: { id: true, employee_id: true },
   });
 
-  if (!expense) throw new NotFoundError('Expense not found');
+  // M-2: Use NotFoundError('Expense') — produces "Expense not found" (not double "not found")
+  if (!expense) throw new NotFoundError('Expense');
 
   if (role !== 'ADMIN' && expense.employee_id !== userId) {
     throw new ForbiddenError('Access denied');
@@ -526,7 +499,9 @@ export async function getExpenseHistory(
       expense_id: true,
       from_status: true,
       to_status: true,
+      action: true,       // M-1: include action field
       comments: true,
+      performed_by: true, // M-1: include performed_by scalar
       created_at: true,
       performer: {
         select: { id: true, name: true, email: true, role: true },
@@ -534,5 +509,5 @@ export async function getExpenseHistory(
     },
   });
 
-  return entries;
+  return entries.map(toHistoryEntryDTO);
 }

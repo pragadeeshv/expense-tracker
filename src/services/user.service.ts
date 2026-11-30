@@ -4,6 +4,8 @@ import { NotFoundError } from '../errors/app-error';
 import { buildPaginationMeta, calculateOffset } from '../utils/pagination';
 import type { PaginationMeta } from '../utils/pagination';
 import type { UpdateUserInput, UserListQuery } from '../schemas/user.schema';
+import { toUserDTO } from '../utils/dto';
+import type { UserDTO } from '../utils/dto';
 
 const USER_SELECT = {
   id: true,
@@ -15,7 +17,8 @@ const USER_SELECT = {
   updated_at: true,
 } as const;
 
-export interface UserRecord {
+// Keep internal record type for Prisma results
+interface UserRecord {
   id: number;
   name: string;
   email: string;
@@ -26,7 +29,7 @@ export interface UserRecord {
 }
 
 export interface UserListResult {
-  users: UserRecord[];
+  users: UserDTO[];
   meta: PaginationMeta;
 }
 
@@ -59,12 +62,12 @@ export async function list(query: UserListQuery): Promise<UserListResult> {
   ]);
 
   return {
-    users,
+    users: (users as UserRecord[]).map(toUserDTO),
     meta: buildPaginationMeta(page, pageSize, totalCount),
   };
 }
 
-export async function getById(id: number): Promise<UserRecord> {
+export async function getById(id: number): Promise<UserDTO> {
   const user = await prisma.user.findUnique({
     where: { id },
     select: USER_SELECT,
@@ -74,10 +77,10 @@ export async function getById(id: number): Promise<UserRecord> {
     throw new NotFoundError('User');
   }
 
-  return user;
+  return toUserDTO(user as UserRecord);
 }
 
-export async function update(id: number, data: UpdateUserInput): Promise<UserRecord> {
+export async function update(id: number, data: UpdateUserInput): Promise<UserDTO> {
   const existing = await prisma.user.findUnique({ where: { id } });
 
   if (!existing) {
@@ -97,5 +100,5 @@ export async function update(id: number, data: UpdateUserInput): Promise<UserRec
     select: USER_SELECT,
   });
 
-  return updatedUser;
+  return toUserDTO(updatedUser as UserRecord);
 }

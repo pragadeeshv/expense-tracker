@@ -1,9 +1,11 @@
 import { EventEmitter } from 'events';
 import type { ExpenseStatus } from '@prisma/client';
 
+// L-4: event shape now matches API_SPECIFICATION.md §9.1
 export interface ExpenseEvent {
   expenseId: number;
-  status: ExpenseStatus;
+  fromStatus: ExpenseStatus;
+  toStatus: ExpenseStatus;
   employeeId: number;
   performedBy: number;
   timestamp: string; // ISO string

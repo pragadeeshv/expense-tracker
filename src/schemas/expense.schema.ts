@@ -5,7 +5,10 @@ export const createExpenseSchema = z.object({
   department: z.string().min(1, 'Department is required').max(100),
   category: z.string().min(1, 'Category is required').max(100),
   amount: z.number().positive('Amount must be greater than zero'),
-  expenseDate: z.string().min(1, 'Expense date is required'),
+  expenseDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expense date must be a valid date in YYYY-MM-DD format')
+    .refine((d) => !isNaN(new Date(d).getTime()), 'Expense date must be a valid date'),
   description: z.string().optional().default(''),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH'], { errorMap: () => ({ message: 'Invalid priority value' }) }),
 });

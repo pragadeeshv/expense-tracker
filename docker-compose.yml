@@ -31,7 +31,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://postgres:postgres@db:5432/expense_tracker?schema=public
-      JWT_SECRET: change_me_in_production
+      JWT_SECRET: change-this-to-a-random-32-char-secret!
       JWT_EXPIRES_IN: 7d
       BCRYPT_SALT_ROUNDS: 10
       CORS_ORIGIN: http://localhost:3000
