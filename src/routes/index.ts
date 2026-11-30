@@ -24,6 +24,31 @@ import sseRouter from './sse.routes';
 const router = Router();
 
 // ─── Health Check ───────────────────────────────────────────────────────────
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     tags: [Health]
+ *     summary: Service health check
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Service is healthy and DB is connected
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     status: { type: string, example: ok }
+ *                     db: { type: string, example: connected }
+ *                     timestamp: { type: string, format: date-time }
+ *       503:
+ *         description: Database connection failed
+ */
 // eslint-disable-next-line @typescript-eslint/no-misused-promises
 router.get('/health', async (_req: Request, res: Response) => {
   try {
@@ -45,6 +70,13 @@ router.get('/health', async (_req: Request, res: Response) => {
       },
     });
   }
+});
+
+// ─── OpenAPI JSON spec ────────────────────────────────────────────────────────
+import { swaggerSpec } from '../config/swagger';
+router.get('/docs.json', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.send(swaggerSpec);
 });
 
 // ─── Auth Routes ─────────────────────────────────────────────────────────────
