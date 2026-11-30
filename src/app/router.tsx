@@ -5,9 +5,9 @@ import LoginPage from '../features/auth/LoginPage';
 import AuthLayout from '../layouts/AuthLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DashboardPage from '../features/dashboard/DashboardPage';
+import ExpensesPage from '../features/expenses/ExpensesPage';
 
 // Lazy placeholders — will be replaced in later phases
-const ExpensesPage = () => <div style={{ padding: 24 }}>Expenses (Phase 5)</div>;
 const CreateExpensePage = () => <div style={{ padding: 24 }}>Create Expense (Phase 6)</div>;
 const EditExpensePage = () => <div style={{ padding: 24 }}>Edit Expense (Phase 6)</div>;
 const ExpenseDetailPage = () => <div style={{ padding: 24 }}>Expense Detail (Phase 7)</div>;
