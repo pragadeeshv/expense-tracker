@@ -6,10 +6,9 @@ import AuthLayout from '../layouts/AuthLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import ExpensesPage from '../features/expenses/ExpensesPage';
+import ExpenseFormPage from '../features/expenses/ExpenseFormPage';
 
 // Lazy placeholders — will be replaced in later phases
-const CreateExpensePage = () => <div style={{ padding: 24 }}>Create Expense (Phase 6)</div>;
-const EditExpensePage = () => <div style={{ padding: 24 }}>Edit Expense (Phase 6)</div>;
 const ExpenseDetailPage = () => <div style={{ padding: 24 }}>Expense Detail (Phase 7)</div>;
 const ApprovalsPage = () => <div style={{ padding: 24 }}>Approval Queue (Phase 8)</div>;
 const UsersPage = () => <div style={{ padding: 24 }}>User Management (Phase 8)</div>;
@@ -36,9 +35,9 @@ export const router = createBrowserRouter([
           { path: '/', element: <Navigate to="/dashboard" replace /> },
           { path: '/dashboard', element: <DashboardPage /> },
           { path: '/expenses', element: <ExpensesPage /> },
-          { path: '/expenses/new', element: <CreateExpensePage /> },
+          { path: '/expenses/new', element: <ExpenseFormPage /> },
           { path: '/expenses/:id', element: <ExpenseDetailPage /> },
-          { path: '/expenses/:id/edit', element: <EditExpensePage /> },
+          { path: '/expenses/:id/edit', element: <ExpenseFormPage /> },
         ],
       },
     ],
