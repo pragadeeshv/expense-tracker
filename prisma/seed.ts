@@ -48,7 +48,20 @@ async function main(): Promise<void> {
     },
   });
 
-  console.log(`✅ Users created: ${john.name}, ${jane.name}, ${admin.name}`);
+  // Inactive user — required for AUTH-008 test scenario
+  const inactive = await prisma.user.upsert({
+    where: { email: 'inactive@example.com' },
+    update: { password_hash: userPasswordHash },
+    create: {
+      name: 'Inactive User',
+      email: 'inactive@example.com',
+      password_hash: userPasswordHash,
+      role: UserRole.USER,
+      status: UserStatus.INACTIVE,
+    },
+  });
+
+  console.log(`✅ Users created: ${john.name}, ${jane.name}, ${admin.name}, ${inactive.name}`);
 
   // ─── Expenses ─────────────────────────────────────────────────────────────
 

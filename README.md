@@ -40,6 +40,13 @@ npm run dev
 
 The API will be available at `http://localhost:3000`.
 
+| Resource | URL |
+|----------|-----|
+| REST API base | `http://localhost:3000/api` |
+| **Interactive API Docs (Swagger UI)** | **`http://localhost:3000/api/docs`** |
+| OpenAPI JSON spec | `http://localhost:3000/api/docs.json` |
+| Health check | `http://localhost:3000/api/health` |
+
 ---
 
 ## Docker Quick Start
@@ -54,6 +61,8 @@ docker-compose up --build
 
 The API will be available at `http://localhost:3000`.  
 The database runs on port `5432` and is fully managed by Docker Compose.
+
+> **API Documentation:** Once running, open **`http://localhost:3000/api/docs`** in your browser for the interactive Swagger UI.
 
 ---
 

@@ -12,7 +12,7 @@
     "format": "prettier --write src/",
     "format:check": "prettier --check src/",
     "test": "jest",
-    "test:unit": "jest tests/unit",
+    "test:unit": "jest src/__tests__",
     "test:integration": "jest tests/integration",
     "test:coverage": "jest --coverage",
     "test:watch": "jest --watch",
