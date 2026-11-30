@@ -1,13 +1,14 @@
 import { RouterProvider } from 'react-router-dom';
-import { Providers } from './providers';
 import { router } from './router';
+import Providers from './providers';
+import AppInit from './AppInit';
 
-function App() {
+export default function App() {
   return (
     <Providers>
-      <RouterProvider router={router} />
+      <AppInit>
+        <RouterProvider router={router} />
+      </AppInit>
     </Providers>
   );
 }
-
-export default App;

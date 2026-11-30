@@ -9,7 +9,7 @@ interface ProvidersProps {
   children: React.ReactNode;
 }
 
-export function Providers({ children }: ProvidersProps) {
+export default function Providers({ children }: ProvidersProps) {
   return (
     <Provider store={store}>
       <ThemeProvider theme={theme}>
