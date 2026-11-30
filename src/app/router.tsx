@@ -8,10 +8,10 @@ import DashboardPage from '../features/dashboard/DashboardPage';
 import ExpensesPage from '../features/expenses/ExpensesPage';
 import ExpenseFormPage from '../features/expenses/ExpenseFormPage';
 import ExpenseDetailPage from '../features/expenses/ExpenseDetailPage';
+import ApprovalsPage from '../features/approvals/ApprovalsPage';
+import UserManagementPage from '../features/users/UserManagementPage';
 
 // Lazy placeholders — will be replaced in later phases
-const ApprovalsPage = () => <div style={{ padding: 24 }}>Approval Queue (Phase 8)</div>;
-const UsersPage = () => <div style={{ padding: 24 }}>User Management (Phase 8)</div>;
 const NotFoundPage = () => (
   <div style={{ padding: 24 }}>
     <h2>404 – Page not found</h2>
@@ -51,7 +51,7 @@ export const router = createBrowserRouter([
         element: <DashboardLayout />,
         children: [
           { path: '/admin/approvals', element: <ApprovalsPage /> },
-          { path: '/admin/users', element: <UsersPage /> },
+          { path: '/admin/users', element: <UserManagementPage /> },
         ],
       },
     ],
