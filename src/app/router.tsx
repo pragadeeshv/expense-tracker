@@ -7,9 +7,9 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import ExpensesPage from '../features/expenses/ExpensesPage';
 import ExpenseFormPage from '../features/expenses/ExpenseFormPage';
+import ExpenseDetailPage from '../features/expenses/ExpenseDetailPage';
 
 // Lazy placeholders — will be replaced in later phases
-const ExpenseDetailPage = () => <div style={{ padding: 24 }}>Expense Detail (Phase 7)</div>;
 const ApprovalsPage = () => <div style={{ padding: 24 }}>Approval Queue (Phase 8)</div>;
 const UsersPage = () => <div style={{ padding: 24 }}>User Management (Phase 8)</div>;
 const NotFoundPage = () => (

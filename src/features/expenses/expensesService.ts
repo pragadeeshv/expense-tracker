@@ -1,6 +1,7 @@
 import apiClient from '../../services/apiClient';
 import type { ApiResponse, PaginatedResponse } from '../../types/api.types';
 import type { ExpenseDTO } from '../../types/expense.types';
+import type { HistoryEntryDTO } from '../../types/history.types';
 
 export interface ListExpensesParams {
   page?: number;
@@ -48,4 +49,7 @@ export const expensesService = {
 
   delete: (id: number) =>
     apiClient.delete<ApiResponse<null>>(`/expenses/${id}`),
+
+  getHistory: (id: number) =>
+    apiClient.get<ApiResponse<HistoryEntryDTO[]>>(`/expenses/${id}/history`),
 };
