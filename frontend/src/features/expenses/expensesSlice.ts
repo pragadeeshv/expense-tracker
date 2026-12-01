@@ -1,0 +1,125 @@
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
+import { expensesService } from './expensesService';
+import type { ExpenseDTO } from '../../types/expense.types';
+import type { PaginationMeta } from '../../types/api.types';
+import { extractErrorMessage } from '../../utils/errors';
+
+export interface ExpensesFilter {
+  page: number;
+  pageSize: number;
+  status: string;
+  department: string;
+  category: string;
+  priority: string;
+  search: string;
+  sortBy: string;
+  sortOrder: 'asc' | 'desc';
+}
+
+export interface ExpensesState {
+  items: ExpenseDTO[];
+  meta: PaginationMeta | null;
+  filter: ExpensesFilter;
+  status: 'idle' | 'loading' | 'succeeded' | 'failed';
+  error: string | null;
+}
+
+const defaultFilter: ExpensesFilter = {
+  page: 1,
+  pageSize: 10,
+  status: '',
+  department: '',
+  category: '',
+  priority: '',
+  search: '',
+  sortBy: 'createdAt',
+  sortOrder: 'desc',
+};
+
+const initialState: ExpensesState = {
+  items: [],
+  meta: null,
+  filter: defaultFilter,
+  status: 'idle',
+  error: null,
+};
+
+export const fetchExpensesThunk = createAsyncThunk(
+  'expenses/fetchList',
+  async (filter: ExpensesFilter, { rejectWithValue }) => {
+    try {
+      const params = {
+        page: filter.page,
+        pageSize: filter.pageSize,
+        ...(filter.status && { status: filter.status }),
+        ...(filter.department && { department: filter.department }),
+        ...(filter.category && { category: filter.category }),
+        ...(filter.priority && { priority: filter.priority }),
+        ...(filter.search && { search: filter.search }),
+        sortBy: filter.sortBy,
+        sortOrder: filter.sortOrder,
+      };
+      const response = await expensesService.list(params);
+      return response.data;
+    } catch (err) {
+      return rejectWithValue(extractErrorMessage(err));
+    }
+  },
+);
+
+const expensesSlice = createSlice({
+  name: 'expenses',
+  initialState,
+  reducers: {
+    setFilter(state, action: PayloadAction<Partial<ExpensesFilter>>) {
+      state.filter = { ...state.filter, ...action.payload, page: 1 };
+    },
+    setPage(state, action: PayloadAction<number>) {
+      state.filter.page = action.payload;
+    },
+    resetFilter(state) {
+      state.filter = defaultFilter;
+    },
+    upsertExpense(state, action: PayloadAction<ExpenseDTO>) {
+      const index = state.items.findIndex((e) => e.id === action.payload.id);
+      if (index >= 0) {
+        state.items[index] = action.payload;
+      } else {
+        state.items.unshift(action.payload);
+      }
+    },
+    removeExpense(state, action: PayloadAction<number>) {
+      state.items = state.items.filter((e) => e.id !== action.payload);
+    },
+    updateExpenseStatus(
+      state,
+      action: PayloadAction<{ expenseId: number; toStatus: ExpenseDTO['status'] }>,
+    ) {
+      const item = state.items.find((e) => e.id === action.payload.expenseId);
+      if (item) {
+        item.status = action.payload.toStatus;
+      }
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchExpensesThunk.pending, (state) => {
+        state.status = 'loading';
+        state.error = null;
+      })
+      .addCase(fetchExpensesThunk.fulfilled, (state, action) => {
+        state.status = 'succeeded';
+        state.items = action.payload.data;
+        state.meta = action.payload.meta;
+      })
+      .addCase(fetchExpensesThunk.rejected, (state, action) => {
+        state.status = 'failed';
+        state.error = action.payload as string;
+      });
+  },
+});
+
+export const { setFilter, setPage, resetFilter, upsertExpense, removeExpense, updateExpenseStatus } =
+  expensesSlice.actions;
+export default expensesSlice.reducer;
