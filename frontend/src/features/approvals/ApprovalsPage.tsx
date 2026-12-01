@@ -26,6 +26,7 @@ import { formatCurrency, formatDate } from '../../utils/format';
 import { extractErrorMessage } from '../../utils/errors';
 import type { ExpenseDTO } from '../../types/expense.types';
 import type { PaginationMeta } from '../../types/api.types';
+import { useAppSelector } from '../../stores/hooks';
 
 export default function ApprovalsPage() {
   const navigate = useNavigate();
@@ -39,8 +40,11 @@ export default function ApprovalsPage() {
   const [approveTarget, setApproveTarget] = useState<ExpenseDTO | null>(null);
   const [rejectTarget, setRejectTarget] = useState<ExpenseDTO | null>(null);
 
-  const load = (p = page) => {
-    setLoading(true);
+  const lastEvent = useAppSelector((state) => state.expenses.lastEvent);
+
+  /** `silent` refreshes without the spinner (used for live updates). */
+  const load = (p = page, silent = false) => {
+    if (!silent) setLoading(true);
     approvalsService
       .listPending({ page: p, pageSize: 15 })
       .then((res) => {
@@ -52,6 +56,15 @@ export default function ApprovalsPage() {
   };
 
   useEffect(() => { load(page); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Live updates: refresh when an expense enters or leaves the queue
+  // (a new submission needing approval, or another admin's decision).
+  useEffect(() => {
+    if (!lastEvent) return;
+    if (lastEvent.toStatus === 'APPROVAL_REQUIRED' || lastEvent.fromStatus === 'APPROVAL_REQUIRED') {
+      load(page, true);
+    }
+  }, [lastEvent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleApprove = async (comments: string) => {
     if (!approveTarget) return;

@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import pinoHttp from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
@@ -27,6 +28,10 @@ import { swaggerSpec } from './config/swagger';
  */
 export function createApp(): express.Application {
   const app = express();
+
+  // Behind a reverse proxy (nginx in docker-compose), trust X-Forwarded-For so
+  // per-client features such as the login rate limit see the real client IP.
+  app.set('trust proxy', env.TRUST_PROXY);
 
   // ── 1. Request ID ─────────────────────────────────────────────────────────
   app.use(requestId);
@@ -72,12 +77,16 @@ export function createApp(): express.Application {
   );
 
   // ── 5. Swagger UI — served at /api/docs ──────────────────────────────────
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  // Helmet without CSP here: Swagger UI's HTML page needs inline styles/scripts.
+  app.use('/api/docs', helmet({ contentSecurityPolicy: false }), swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
     customSiteTitle: 'Expense Tracker API Docs',
     swaggerOptions: { persistAuthorization: true },
   }));
 
   // ── 6. API routes ─────────────────────────────────────────────────────────
+  // Security headers (nosniff, frame denial, HSTS, strict CSP, ...). The API is
+  // consumed from another origin in development, so allow cross-origin reads.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use('/api', router);
 
   // ── 7. 404 catch-all (unmatched routes) ───────────────────────────────────

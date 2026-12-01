@@ -4,6 +4,7 @@ import { expensesService } from './expensesService';
 import type { ExpenseDTO, ExpenseListParams } from '../../types/expense.types';
 import type { PaginationMeta } from '../../types/api.types';
 import { extractErrorMessage } from '../../utils/errors';
+import type { ExpenseStatusChangeEvent } from '../../types/sse.types';
 
 export interface ExpensesFilter {
   page: number;
@@ -25,6 +26,8 @@ export interface ExpensesState {
   filter: ExpensesFilter;
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null;
+  /** Most recent real-time status change, so pages can react (e.g. refetch). */
+  lastEvent: ExpenseStatusChangeEvent | null;
 }
 
 const defaultFilter: ExpensesFilter = {
@@ -47,6 +50,7 @@ const initialState: ExpensesState = {
   filter: defaultFilter,
   status: 'idle',
   error: null,
+  lastEvent: null,
 };
 
 export const fetchExpensesThunk = createAsyncThunk(
@@ -98,10 +102,8 @@ const expensesSlice = createSlice({
     removeExpense(state, action: PayloadAction<number>) {
       state.items = state.items.filter((e) => e.id !== action.payload);
     },
-    updateExpenseStatus(
-      state,
-      action: PayloadAction<{ expenseId: number; toStatus: ExpenseDTO['status'] }>,
-    ) {
+    liveEventReceived(state, action: PayloadAction<ExpenseStatusChangeEvent>) {
+      state.lastEvent = action.payload;
       const item = state.items.find((e) => e.id === action.payload.expenseId);
       if (item) {
         item.status = action.payload.toStatus;
@@ -126,6 +128,12 @@ const expensesSlice = createSlice({
   },
 });
 
-export const { setFilter, setPage, resetFilter, upsertExpense, removeExpense, updateExpenseStatus } =
-  expensesSlice.actions;
+export const {
+  setFilter,
+  setPage,
+  resetFilter,
+  upsertExpense,
+  removeExpense,
+  liveEventReceived,
+} = expensesSlice.actions;
 export default expensesSlice.reducer;

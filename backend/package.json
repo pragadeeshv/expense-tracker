@@ -1,7 +1,7 @@
 {
   "name": "expense-tracker-api",
   "version": "1.0.0",
-  "description": "Expense Management and Approval Platform \u2014 REST API",
+  "description": "Expense Management and Approval Platform — REST API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -30,6 +30,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "pino": "^9.3.2",
     "pino-http": "^10.3.0",

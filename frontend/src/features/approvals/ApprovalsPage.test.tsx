@@ -1,4 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { liveEventReceived } from '../expenses/expensesSlice';
+import type { ExpenseStatusChangeEvent } from '../../types/sse.types';
 import ApprovalsPage from './ApprovalsPage';
 import { approvalsService } from './approvalsService';
 import { renderWithProviders, signedInAs } from '../../tests/test-utils';
@@ -88,6 +90,58 @@ describe('ApprovalsPage', () => {
     await user.click(within(dialog).getByRole('button', { name: /^approve$/i }));
 
     expect(await screen.findByText('Cannot approve your own expense')).toBeInTheDocument();
+  });
+
+  describe('live updates', () => {
+    const liveEvent = (overrides: Partial<ExpenseStatusChangeEvent>): ExpenseStatusChangeEvent => ({
+      expenseId: 203,
+      fromStatus: 'DRAFT',
+      toStatus: 'APPROVAL_REQUIRED',
+      employeeId: 1,
+      performedBy: 1,
+      timestamp: '2026-11-10T10:00:00.000Z',
+      ...overrides,
+    });
+
+    it('shows a newly submitted expense without a manual refresh', async () => {
+      const { store } = renderQueue();
+      await screen.findByText('Conference Travel');
+      mocked.listPending.mockResolvedValue(
+        okPage([...pending, makeExpense({ id: 203, title: 'New Laptop', status: 'APPROVAL_REQUIRED' })]) as never,
+      );
+
+      act(() => {
+        store.dispatch(liveEventReceived(liveEvent({})));
+      });
+
+      expect(await screen.findByText('New Laptop')).toBeInTheDocument();
+      // Silent refresh: the existing rows stay visible (no full-page spinner)
+      expect(screen.getByText('Conference Travel')).toBeInTheDocument();
+      expect(mocked.listPending).toHaveBeenCalledTimes(2);
+    });
+
+    it("removes an expense another admin has already decided", async () => {
+      const { store } = renderQueue();
+      await screen.findByText('Conference Travel');
+      mocked.listPending.mockResolvedValue(okPage([pending[1]]) as never);
+
+      act(() => {
+        store.dispatch(liveEventReceived(liveEvent({ expenseId: 201, fromStatus: 'APPROVAL_REQUIRED', toStatus: 'COMPLETED' })));
+      });
+
+      await waitFor(() => expect(screen.queryByText('Conference Travel')).not.toBeInTheDocument());
+    });
+
+    it('ignores changes that do not affect the queue', async () => {
+      const { store } = renderQueue();
+      await screen.findByText('Conference Travel');
+
+      act(() => {
+        store.dispatch(liveEventReceived(liveEvent({ fromStatus: 'DRAFT', toStatus: 'COMPLETED' })));
+      });
+
+      expect(mocked.listPending).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('shows an empty state when nothing is pending', async () => {

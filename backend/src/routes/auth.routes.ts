@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { loginHandler, meHandler } from '../controllers/auth.controller';
 import { authenticate } from '../middleware/authenticate';
 import { validate } from '../middleware/validate';
+import { loginRateLimiter } from '../middleware/rate-limit';
 import { loginSchema } from '../schemas/auth.schema';
 
 const router = Router();
@@ -52,9 +53,14 @@ const router = Router();
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       429:
+ *         description: Too many failed login attempts from this client
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
  */
 // eslint-disable-next-line @typescript-eslint/no-misused-promises
-router.post('/login', validate({ body: loginSchema }), loginHandler);
+router.post('/login', loginRateLimiter, validate({ body: loginSchema }), loginHandler);
 
 /**
  * @openapi

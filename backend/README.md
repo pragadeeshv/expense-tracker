@@ -158,6 +158,9 @@ All endpoints are prefixed with `/api`. Protected endpoints require a `Bearer` t
 | `JWT_SECRET` | Secret key for signing JWT tokens | `super_secret_key` |
 | `JWT_EXPIRES_IN` | JWT token expiry duration | `24h` |
 | `AUTO_APPROVE_THRESHOLD` | Expenses below this amount (₹) are approved automatically | `5000` |
+| `LOGIN_RATE_LIMIT_MAX` | Failed logins allowed per client IP per window | `10` |
+| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | Login rate-limit window | `15` |
+| `TRUST_PROXY` | Express `trust proxy`: `false`, `true` or hop count (`1` behind nginx) | `false` |
 | `BCRYPT_SALT_ROUNDS` | bcrypt hashing cost factor | `10` |
 | `CORS_ORIGIN` | Allowed CORS origins (comma-separated) | `http://localhost:5173` |
 | `LOG_LEVEL` | Pino log level | `info` |

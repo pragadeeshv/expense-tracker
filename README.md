@@ -112,6 +112,25 @@ DRAFT → SUBMITTED → PROCESSING ─┬─ amount < ₹5,000 ──▶ APPROVE
 
 Full rules: [backend/docs/BUSINESS_RULES.md](backend/docs/BUSINESS_RULES.md).
 
+## Security notes
+
+**In place**
+- **Passwords** are hashed with bcrypt and never returned by the API.
+- **Login** uses JWTs (24h expiry). Every request re-checks that the user still exists and is active, so deactivating a user takes effect immediately.
+- **Authorization** is enforced on the server: role middleware on admin routes, plus ownership and self-approval checks in the service layer. A normal user calling an admin endpoint gets 403.
+- **Input** is validated with Zod on every request body, query string and route parameter. Errors use one consistent JSON shape.
+- **Login rate limit:** 10 failed attempts per client IP per 15 minutes, then 429. Successful logins don't count, so real users are not locked out. Configurable with `LOGIN_RATE_LIMIT_*`.
+- **Security headers** come from `helmet`: `nosniff`, frame denial, HSTS, a strict CSP, and no `X-Powered-By`. CSP is relaxed only on the Swagger UI page.
+- **CORS** is limited to the configured frontend origin(s) (`CORS_ORIGIN`).
+- **Secrets** stay out of git: `.env` files are ignored and `JWT_SECRET` is required at startup (32+ characters).
+- **Logs** never contain the `Authorization` header, passwords, or the SSE token.
+
+**Known trade-offs (what I'd change for production)**
+- **Token storage.** The JWT is kept in `localStorage` for simplicity, which means a successful XSS attack could read it. For production I'd use an `httpOnly`, `SameSite` cookie with CSRF protection, plus short-lived access tokens with refresh tokens.
+- **SSE authentication.** The browser's `EventSource` can't send headers, so the stream passes the JWT as `?token=`. It's removed from the API's logs, but it can still appear in proxy access logs. In production I'd exchange the JWT for a short-lived, single-use stream token, or use the cookie above.
+- **Rate-limit storage.** The limiter keeps its counts in memory, which is fine for one instance. With several API instances I'd move it to a shared store such as Redis.
+- **Proxy trust.** In Docker, `TRUST_PROXY=1` makes the API read the client IP from nginx. Port 3000 is also published for direct API and Swagger access, and a direct client could send a fake `X-Forwarded-For` header to get around the login limit. In production, only the proxy would be exposed.
+
 ## Running the tests
 
 **Frontend** (no backend needed; API calls are mocked):

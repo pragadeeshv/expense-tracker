@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import { connectSSE, disconnectSSE } from '../services/eventService';
-import { updateExpenseStatus, upsertExpense } from '../features/expenses/expensesSlice';
+import { liveEventReceived, upsertExpense } from '../features/expenses/expensesSlice';
 import { useAppDispatch, useAppSelector } from '../stores/hooks';
 import { expensesService } from '../features/expenses/expensesService';
 import { STATUS_LABELS } from '../constants/statuses';
@@ -43,9 +43,7 @@ export function useExpenseSSE() {
 
   const handleEvent = useCallback(
     (event: ExpenseStatusChangeEvent) => {
-      dispatch(
-        updateExpenseStatus({ expenseId: event.expenseId, toStatus: event.toStatus }),
-      );
+      dispatch(liveEventReceived(event));
 
       const label = STATUS_LABELS[event.toStatus] ?? event.toStatus;
       enqueueSnackbar(`Expense #${event.expenseId} status changed to ${label}`, {

@@ -21,6 +21,15 @@ const envSchema = z.object({
     .default('info'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   AUTO_APPROVE_THRESHOLD: z.coerce.number().positive().default(5000),
+  // Failed login attempts allowed per client IP within the window
+  LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  // Express 'trust proxy': 'false', 'true', or the number of proxy hops (1 behind nginx)
+  TRUST_PROXY: z
+    .string()
+    .default('false')
+    .transform((v) => (v === 'true' ? true : v === 'false' ? false : Number(v)))
+    .refine((v) => typeof v === 'boolean' || (Number.isInteger(v) && v >= 0), 'TRUST_PROXY must be true, false or a hop count'),
 });
 
 const result = envSchema.safeParse(process.env);
