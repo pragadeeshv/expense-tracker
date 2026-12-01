@@ -39,11 +39,27 @@ interface SidebarProps {
   onClose: () => void;
 }
 
+/** True when `pathname` is `to` itself or a page beneath it (e.g. /expenses/42). */
+function matches(pathname: string, to: string): boolean {
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/**
+ * The nav item to highlight: the most specific match, so /expenses/new selects
+ * "New Expense" rather than both it and "Expenses".
+ */
+export function activeNavPath(pathname: string, paths: string[]): string | undefined {
+  return paths
+    .filter((to) => matches(pathname, to))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
 function SidebarContent() {
   const { isAdmin } = useAuth();
   const location = useLocation();
 
   const visible = navItems.filter((item) => !item.adminOnly || isAdmin);
+  const activePath = activeNavPath(location.pathname, visible.map((item) => item.to));
 
   return (
     <>
@@ -55,8 +71,7 @@ function SidebarContent() {
       <Divider />
       <List sx={{ px: 1, pt: 1 }}>
         {visible.map((item) => {
-          const active = location.pathname === item.to ||
-            (item.to !== '/dashboard' && location.pathname.startsWith(item.to));
+          const active = item.to === activePath;
           return (
             <ListItemButton
               key={item.to}
@@ -70,6 +85,11 @@ function SidebarContent() {
                   bgcolor: 'primary.light',
                   color: 'primary.contrastText',
                   '& .MuiListItemIcon-root': { color: 'primary.contrastText' },
+                },
+                // Keep white text readable on hover/focus: stay on a solid,
+                // slightly darker blue instead of MUI's pale hover tint.
+                '&.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
+                  bgcolor: 'primary.main',
                 },
               }}
             >
