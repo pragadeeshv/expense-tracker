@@ -1,19 +1,10 @@
 import apiClient from '../../services/apiClient';
 import type { ApiResponse, PaginatedResponse } from '../../types/api.types';
-import type { ExpenseDTO } from '../../types/expense.types';
+import type { ExpenseDTO, ExpenseListParams } from '../../types/expense.types';
 import type { HistoryEntryDTO } from '../../types/history.types';
 
-export interface ListExpensesParams {
-  page?: number;
-  pageSize?: number;
-  status?: string;
-  department?: string;
-  category?: string;
-  priority?: string;
-  search?: string;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-}
+/** Query params accepted by GET /api/expenses (see expenseListQuerySchema on API). */
+export type ListExpensesParams = ExpenseListParams;
 
 export interface CreateExpensePayload {
   title: string;
@@ -42,7 +33,7 @@ export const expensesService = {
     apiClient.post<ApiResponse<ExpenseDTO>>('/expenses', payload),
 
   update: (id: number, payload: UpdateExpensePayload) =>
-    apiClient.put<ApiResponse<ExpenseDTO>>(`/expenses/${id}`, payload),
+    apiClient.patch<ApiResponse<ExpenseDTO>>(`/expenses/${id}`, payload),
 
   submit: (id: number) =>
     apiClient.post<ApiResponse<ExpenseDTO>>(`/expenses/${id}/submit`),

@@ -4,5 +4,5 @@ import type { DashboardStats } from '../../types/dashboard.types';
 
 export const dashboardService = {
   getStats: () =>
-    apiClient.get<ApiResponse<DashboardStats>>('/expenses/stats'),
+    apiClient.get<ApiResponse<DashboardStats>>('/dashboard/stats'),
 };

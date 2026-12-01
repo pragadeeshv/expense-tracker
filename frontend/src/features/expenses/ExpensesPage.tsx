@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { fetchExpensesThunk, setFilter, setPage, resetFilter, removeExpense } from './expensesSlice';
 import type { ExpensesFilter } from './expensesSlice';
+import type { ExpenseListParams } from '../../types/expense.types';
 import FilterBar from './FilterBar';
 import ExpenseTable from './ExpenseTable';
 import { expensesService } from './expensesService';
@@ -49,7 +50,8 @@ export default function ExpensesPage() {
     dispatch(resetFilter());
   }, [dispatch]);
 
-  const handleSort = (key: string) => {
+  const handleSort = (key: NonNullable<ExpenseListParams['sortBy']>) => {
+    if (!key) return;
     if (filter.sortBy === key) {
       dispatch(setFilter({ sortOrder: filter.sortOrder === 'asc' ? 'desc' : 'asc' }));
     } else {

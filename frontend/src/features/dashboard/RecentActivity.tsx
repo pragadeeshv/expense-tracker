@@ -30,7 +30,7 @@ export default function RecentActivity({ stats }: RecentActivityProps) {
     <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
       <CardHeader
         title="Recent Activity"
-        titleTypographyProps={{ variant: 'subtitle1', fontWeight: 600 }}
+        slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }}
         action={
           <Button size="small" onClick={() => navigate('/expenses')}>
             View All

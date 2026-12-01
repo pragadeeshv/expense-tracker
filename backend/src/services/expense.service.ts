@@ -144,7 +144,8 @@ export async function listExpenses(
   role: UserRole,
   query: ExpenseListQuery,
 ): Promise<ExpenseListResult> {
-  const { page, pageSize, search, status, department, sortBy, sortOrder, startDate, endDate } = query;
+  const { page, pageSize, search, status, department, category, priority, sortBy, sortOrder, startDate, endDate } =
+    query;
 
   const where: Prisma.ExpenseWhereInput = {};
 
@@ -169,6 +170,14 @@ export async function listExpenses(
   // CRUD-R-5: Department filter
   if (department) {
     where.department = department;
+  }
+
+  if (category) {
+    where.category = category;
+  }
+
+  if (priority) {
+    where.priority = priority;
   }
 
   // Date range filter on expense_date
@@ -255,16 +264,26 @@ export async function updateExpense(
   // EXP-EDIT-4: Strip protected fields (TypeScript strips them via type, but explicit for safety)
   const { expenseDate, ...rest } = data;
 
-  const updateData: Prisma.ExpenseUpdateInput = { ...rest };
+  const updateData: Prisma.ExpenseUpdateManyMutationInput = { ...rest };
 
   if (expenseDate !== undefined) {
     updateData.expense_date = new Date(expenseDate);
   }
 
-  const updated = await prisma.expense.update({
-    where: { id: expenseId },
-    data: updateData,
-    select: EXPENSE_SELECT,
+  // Re-check DRAFT in the WHERE clause so a concurrent submit can't slip in
+  // between the status check above and this write.
+  const updated = await prisma.$transaction(async (tx) => {
+    // Nothing writable in the payload (e.g. only stripped fields like status):
+    // the DRAFT check above already passed, so just return the current record.
+    if (Object.keys(updateData).length === 0) {
+      return tx.expense.findUniqueOrThrow({ where: { id: expenseId }, select: EXPENSE_SELECT });
+    }
+    const { count } = await tx.expense.updateMany({
+      where: { id: expenseId, status: ExpenseStatus.DRAFT },
+      data: updateData,
+    });
+    if (count === 0) throw new ConflictError('Expense can only be edited in DRAFT status');
+    return tx.expense.findUniqueOrThrow({ where: { id: expenseId }, select: EXPENSE_SELECT });
   });
 
   return serializeExpense(updated as RawExpenseRecord);
@@ -291,15 +310,44 @@ export async function removeExpense(
   assertOwnership(expense, userId, role);
   assertDraftStatus(expense, 'deleted');
 
-  await prisma.expense.delete({ where: { id: expenseId } });
+  const { count } = await prisma.expense.deleteMany({
+    where: { id: expenseId, status: ExpenseStatus.DRAFT },
+  });
+  if (count === 0) throw new ConflictError('Expense can only be deleted in DRAFT status');
 
   return { message: 'Expense deleted' };
 }
 
 // ─── Workflow Helpers ─────────────────────────────────────────────────────────
 
+/**
+ * Atomically moves an expense from `expected` to `next` inside a transaction.
+ * The status is re-checked in the UPDATE's WHERE clause, so two concurrent
+ * requests cannot both pass the earlier read-time check and double-apply.
+ */
+async function transitionStatus(
+  tx: Prisma.TransactionClient,
+  expenseId: number,
+  expected: ExpenseStatus,
+  next: ExpenseStatus,
+): Promise<RawExpenseRecord> {
+  const { count } = await tx.expense.updateMany({
+    where: { id: expenseId, status: expected },
+    data: { status: next },
+  });
+  if (count === 0) {
+    throw new ConflictError('Expense status changed by another request; please refresh and retry');
+  }
+  return (await tx.expense.findUniqueOrThrow({
+    where: { id: expenseId },
+    select: EXPENSE_SELECT,
+  })) as RawExpenseRecord;
+}
+
 async function getSystemActorId(): Promise<number> {
-  const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
+  // The earliest-created admin is the system actor (AUTO-7); ordering keeps
+  // this stable when more than one admin exists.
+  const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { id: 'asc' } });
   if (!admin) throw new InternalServerError('No admin user found for system actor');
   return admin.id;
 }
@@ -343,11 +391,7 @@ export async function submitExpense(
     : buildManualApprovalHistory(userId, systemActorId);
 
   const updated = await prisma.$transaction(async (tx) => {
-    const exp = await tx.expense.update({
-      where: { id: expenseId },
-      data: { status: finalStatus },
-      select: EXPENSE_SELECT,
-    });
+    const exp = await transitionStatus(tx, expenseId, ExpenseStatus.DRAFT, finalStatus);
     await tx.expenseHistory.createMany({
       data: historyEntries.map((h) => ({ expense_id: expenseId, ...h, comments: h.comments ?? null })),
     });
@@ -363,7 +407,7 @@ export async function submitExpense(
     timestamp: new Date().toISOString(),
   } satisfies ExpenseEvent);
 
-  return serializeExpense(updated as RawExpenseRecord);
+  return serializeExpense(updated);
 }
 
 /**
@@ -393,11 +437,12 @@ export async function approveExpense(
   const historyEntries = buildApproveHistory(adminId, systemActorId, comments);
 
   const updated = await prisma.$transaction(async (tx) => {
-    const exp = await tx.expense.update({
-      where: { id: expenseId },
-      data: { status: ExpenseStatus.COMPLETED },
-      select: EXPENSE_SELECT,
-    });
+    const exp = await transitionStatus(
+      tx,
+      expenseId,
+      ExpenseStatus.APPROVAL_REQUIRED,
+      ExpenseStatus.COMPLETED,
+    );
     await tx.expenseHistory.createMany({
       data: historyEntries.map((h) => ({ expense_id: expenseId, ...h, comments: h.comments ?? null })),
     });
@@ -413,7 +458,7 @@ export async function approveExpense(
     timestamp: new Date().toISOString(),
   } satisfies ExpenseEvent);
 
-  return serializeExpense(updated as RawExpenseRecord);
+  return serializeExpense(updated);
 }
 
 /**
@@ -442,11 +487,12 @@ export async function rejectExpense(
   const historyEntries = buildRejectHistory(adminId, comments);
 
   const updated = await prisma.$transaction(async (tx) => {
-    const exp = await tx.expense.update({
-      where: { id: expenseId },
-      data: { status: ExpenseStatus.REJECTED },
-      select: EXPENSE_SELECT,
-    });
+    const exp = await transitionStatus(
+      tx,
+      expenseId,
+      ExpenseStatus.APPROVAL_REQUIRED,
+      ExpenseStatus.REJECTED,
+    );
     await tx.expenseHistory.createMany({
       data: historyEntries.map((h) => ({ expense_id: expenseId, ...h, comments: h.comments ?? null })),
     });
@@ -462,7 +508,7 @@ export async function rejectExpense(
     timestamp: new Date().toISOString(),
   } satisfies ExpenseEvent);
 
-  return serializeExpense(updated as RawExpenseRecord);
+  return serializeExpense(updated);
 }
 
 // ─── Audit History ────────────────────────────────────────────────────────────

@@ -7,7 +7,6 @@ export interface UserDTO {
   email: string;
   role: UserRole;
   status: UserStatus;
-  department?: string;
   createdAt: string;
   updatedAt: string;
 }

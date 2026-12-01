@@ -3,6 +3,9 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# Prisma's query engine needs OpenSSL on Alpine
+RUN apk add --no-cache openssl
+
 # Install dependencies (including devDependencies for the build step)
 COPY package*.json ./
 RUN npm ci
@@ -18,20 +21,25 @@ RUN npm run build
 FROM node:20-alpine AS production
 
 WORKDIR /app
+ENV NODE_ENV=production
 
-# Install production dependencies only
+RUN apk add --no-cache openssl
+
+# Runtime dependencies only (includes the Prisma CLI and tsx, needed to apply
+# migrations and run the seed when the container starts)
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev && npm cache clean --force
 
-# Copy Prisma schema so the client can be generated at runtime
 COPY prisma ./prisma
-
-# Generate Prisma client in the production image
 RUN npx prisma generate
 
-# Copy compiled application from builder stage
 COPY --from=builder /app/dist ./dist
+COPY docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
 
+USER node
 EXPOSE 3000
 
+# Applies pending migrations, seeds (idempotent), then starts the API
+ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["node", "dist/server.js"]

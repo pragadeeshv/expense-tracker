@@ -10,7 +10,6 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { usersService } from './usersService';
-import { DEPARTMENTS } from '../../constants/departments';
 import { extractErrorMessage } from '../../utils/errors';
 import type { UserDTO } from '../../types/user.types';
 
@@ -22,18 +21,16 @@ interface UserEditDialogProps {
 
 export default function UserEditDialog({ user, onClose, onSaved }: UserEditDialogProps) {
   const [name, setName] = useState('');
-  const [department, setDepartment] = useState('');
   const [status, setStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
-  const [role, setRole] = useState<'EMPLOYEE' | 'ADMIN'>('EMPLOYEE');
+  const [role, setRole] = useState<'USER' | 'ADMIN'>('USER');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (user) {
       setName(user.name);
-      setDepartment(user.department ?? '');
       setStatus(user.status as 'ACTIVE' | 'INACTIVE');
-      setRole(user.role as 'EMPLOYEE' | 'ADMIN');
+      setRole(user.role as 'USER' | 'ADMIN');
       setError('');
     }
   }, [user]);
@@ -42,7 +39,7 @@ export default function UserEditDialog({ user, onClose, onSaved }: UserEditDialo
     if (!user) return;
     setLoading(true);
     try {
-      const res = await usersService.update(user.id, { name, department, status, role });
+      const res = await usersService.update(user.id, { name, status, role });
       onSaved(res.data.data);
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -69,27 +66,12 @@ export default function UserEditDialog({ user, onClose, onSaved }: UserEditDialo
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               select
-              label="Department"
-              fullWidth
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-            >
-              {DEPARTMENTS.map((d) => (
-                <MenuItem key={d} value={d}>
-                  {d}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <TextField
-              select
               label="Role"
               fullWidth
               value={role}
-              onChange={(e) => setRole(e.target.value as 'EMPLOYEE' | 'ADMIN')}
+              onChange={(e) => setRole(e.target.value as 'USER' | 'ADMIN')}
             >
-              <MenuItem value="EMPLOYEE">Employee</MenuItem>
+              <MenuItem value="USER">Employee</MenuItem>
               <MenuItem value="ADMIN">Admin</MenuItem>
             </TextField>
           </Grid>

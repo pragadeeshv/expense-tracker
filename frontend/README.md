@@ -5,7 +5,7 @@ React 19 + TypeScript + Vite SPA for the Expense Management & Approval platform.
 ## Prerequisites
 
 - Node.js 20+
-- Backend API running at `http://localhost:3000` (see `expense-tracker-api`)
+- Backend API running at `http://localhost:3000` (see `../backend`)
 
 ## Setup
 
@@ -29,14 +29,14 @@ App: [http://localhost:5173](http://localhost:5173)
 |---------|-------------|
 | `npm run dev` | Start Vite dev server (proxies `/api` to backend) |
 | `npm run build` | Typecheck + production build |
-| `npm run lint` | ESLint |
+| `npm run lint` | Lint with oxlint |
 | `npm test` | Jest unit tests |
 | `npm run test:coverage` | Tests with coverage thresholds |
 
 ## Demo credentials
 
-- **Admin:** `admin@example.com` / `Admin@123`
-- **Employee:** `john.doe@example.com` / `Employee@123`
+- **Admin:** `admin@example.com` / `admin123`
+- **Employee:** `john@example.com` / `password123`
 
 ## Architecture
 

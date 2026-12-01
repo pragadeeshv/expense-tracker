@@ -21,7 +21,7 @@ export default function StatusChart({ stats }: StatusChartProps) {
 
   return (
     <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', height: '100%' }}>
-      <CardHeader title="Expenses by Status" titleTypographyProps={{ variant: 'subtitle1', fontWeight: 600 }} />
+      <CardHeader title="Expenses by Status" slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }} />
       <CardContent sx={{ pt: 0, pb: 2 }}>
         <ResponsiveContainer width="100%" height={260}>
           <PieChart>

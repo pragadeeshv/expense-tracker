@@ -592,7 +592,11 @@ List expenses with search, filtering, sorting, and pagination.
 | `search` | string | No | — | — | Search in `title` and `description` (case-insensitive ILIKE) |
 | `status` | string | No | — | Valid `ExpenseStatus` enum value | Filter by status |
 | `department` | string | No | — | — | Filter by department (exact match) |
-| `sortBy` | string | No | `created_at` | `created_at`, `amount`, `title`, `status` | Sort column |
+| `category` | string | No | — | — | Filter by category (exact match) |
+| `priority` | string | No | — | `LOW`, `MEDIUM`, `HIGH` | Filter by priority |
+| `startDate` | string | No | — | `YYYY-MM-DD` | Expense date on or after |
+| `endDate` | string | No | — | `YYYY-MM-DD` | Expense date on or before |
+| `sortBy` | string | No | `created_at` | `id`, `created_at`, `expense_date`, `amount`, `title`, `status` | Sort column |
 | `sortOrder` | string | No | `desc` | `asc` or `desc` | Sort direction |
 
 **Example Request:**

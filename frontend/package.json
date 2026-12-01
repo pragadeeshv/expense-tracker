@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint src/ --ext .ts,.tsx",
-    "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
+    "lint": "oxlint src",
+    "lint:fix": "oxlint src --fix",
     "format": "prettier --write src/",
     "preview": "vite preview",
     "test": "jest",
@@ -43,17 +43,12 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "msw": "^3.0.8",
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",
-    "ts-jest": "^29.4.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   }

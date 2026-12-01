@@ -12,7 +12,6 @@ import {
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import LogoutIcon from '@mui/icons-material/Logout';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -135,11 +134,6 @@ export default function Header({ onMenuClick, sseConnectionState }: HeaderProps)
               </Typography>
             </MenuItem>
           )}
-
-          <MenuItem onClick={() => { handleClose(); navigate('/profile'); }}>
-            <AccountCircleIcon fontSize="small" sx={{ mr: 1 }} />
-            Profile
-          </MenuItem>
 
           <MenuItem onClick={handleLogout}>
             <LogoutIcon fontSize="small" sx={{ mr: 1 }} />

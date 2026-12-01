@@ -51,7 +51,9 @@ export interface ExpenseListParams {
   search?: string;
   status?: ExpenseStatus;
   department?: string;
-  sortBy?: 'created_at' | 'amount' | 'title' | 'status';
+  category?: string;
+  priority?: ExpensePriority;
+  sortBy?: 'id' | 'created_at' | 'expense_date' | 'amount' | 'title' | 'status';
   sortOrder?: 'asc' | 'desc';
   startDate?: string;
   endDate?: string;

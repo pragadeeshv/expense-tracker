@@ -413,6 +413,28 @@ describe('Concurrency and idempotency', () => {
     expect(failCount).toBe(1);
   });
 
+  it('WF-007a: concurrent submits — exactly one succeeds, history written once', async () => {
+    const expenseId = await createTestExpense(app, userToken, { amount: 100 });
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request(app).post(`/api/expenses/${expenseId}/submit`).set('Authorization', `Bearer ${userToken}`),
+      ),
+    );
+
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((s) => s === 200)).toHaveLength(1);
+    expect(statuses.filter((s) => s === 409)).toHaveLength(4);
+
+    // CREATED + the 4 auto-approval entries — never duplicated
+    const historyRes = await request(app)
+      .get(`/api/expenses/${expenseId}/history`)
+      .set('Authorization', `Bearer ${userToken}`);
+    const history = (historyRes.body as ApiResponse<HistoryEntry[]>).data ?? [];
+    expect(history).toHaveLength(5);
+    expect(history.filter((h) => h.action === 'SUBMITTED')).toHaveLength(1);
+  });
+
   it('CONC-001: double-delete returns 404 on second attempt', async () => {
     const expenseId = await createTestExpense(app, userToken);
     await request(app).delete(`/api/expenses/${expenseId}`).set('Authorization', `Bearer ${userToken}`);

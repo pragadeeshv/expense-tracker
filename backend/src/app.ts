@@ -60,7 +60,8 @@ export function createApp(): express.Application {
       serializers: {
         req: (req: express.Request) => ({
           method: req.method,
-          url: req.url,
+          // SSE clients send the JWT as ?token= — never write it to logs
+          url: req.url.replace(/([?&]token=)[^&]*/gi, '$1[REDACTED]'),
           id: req.id,
         }),
         res: (res: express.Response) => ({

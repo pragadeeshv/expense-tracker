@@ -4,9 +4,8 @@ import type { UserDTO } from '../../types/user.types';
 
 export interface UpdateUserPayload {
   name?: string;
-  department?: string;
   status?: 'ACTIVE' | 'INACTIVE';
-  role?: 'EMPLOYEE' | 'ADMIN';
+  role?: 'USER' | 'ADMIN';
 }
 
 export const usersService = {
@@ -17,5 +16,5 @@ export const usersService = {
     apiClient.get<ApiResponse<UserDTO>>(`/users/${id}`),
 
   update: (id: number, payload: UpdateUserPayload) =>
-    apiClient.put<ApiResponse<UserDTO>>(`/users/${id}`, payload),
+    apiClient.patch<ApiResponse<UserDTO>>(`/users/${id}`, payload),
 };

@@ -91,8 +91,22 @@ const router = Router();
  *         name: department
  *         schema: { type: string }
  *       - in: query
+ *         name: category
+ *         schema: { type: string }
+ *       - in: query
+ *         name: priority
+ *         schema: { type: string, enum: [LOW, MEDIUM, HIGH] }
+ *       - in: query
+ *         name: startDate
+ *         description: Expense date on or after (YYYY-MM-DD)
+ *         schema: { type: string, format: date }
+ *       - in: query
+ *         name: endDate
+ *         description: Expense date on or before (YYYY-MM-DD)
+ *         schema: { type: string, format: date }
+ *       - in: query
  *         name: sortBy
- *         schema: { type: string, enum: [created_at, amount, title, status], default: created_at }
+ *         schema: { type: string, enum: [id, created_at, expense_date, amount, title, status], default: created_at }
  *       - in: query
  *         name: sortOrder
  *         schema: { type: string, enum: [asc, desc], default: desc }

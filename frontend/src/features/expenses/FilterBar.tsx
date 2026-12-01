@@ -24,7 +24,13 @@ interface FilterBarProps {
 
 export default function FilterBar({ filter, onChange, onReset }: FilterBarProps) {
   const hasActiveFilters =
-    filter.search || filter.status || filter.department || filter.category || filter.priority;
+    filter.search ||
+    filter.status ||
+    filter.department ||
+    filter.category ||
+    filter.priority ||
+    filter.startDate ||
+    filter.endDate;
 
   return (
     <Box sx={{ mb: 2 }}>
@@ -123,6 +129,30 @@ export default function FilterBar({ filter, onChange, onReset }: FilterBarProps)
               </MenuItem>
             ))}
           </TextField>
+        </Grid>
+
+        {/* Expense date range */}
+        <Grid size={{ xs: 6, sm: 3, md: 2 }}>
+          <TextField
+            type="date"
+            size="small"
+            fullWidth
+            label="From"
+            value={filter.startDate}
+            onChange={(e) => onChange({ startDate: e.target.value })}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: filter.endDate || undefined } }}
+          />
+        </Grid>
+        <Grid size={{ xs: 6, sm: 3, md: 2 }}>
+          <TextField
+            type="date"
+            size="small"
+            fullWidth
+            label="To"
+            value={filter.endDate}
+            onChange={(e) => onChange({ endDate: e.target.value })}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: filter.startDate || undefined } }}
+          />
         </Grid>
 
         {/* Clear */}

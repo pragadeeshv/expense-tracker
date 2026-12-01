@@ -44,13 +44,14 @@ Document purpose: Define every business rule, constraint, and behavioral decisio
 | 7 | Rejection permission | `ADMIN` role only | 403 Forbidden |
 | 8 | Rejection comment | Mandatory — cannot reject without a comment | 400 Bad Request |
 | 9 | Rejected expense resubmission | **Not allowed** in MVP — rejected is a terminal state | 409 Conflict |
-| 10 | Expense ownership | Derived from the authenticated user (`req.user.id`) | — |
-| 11 | Admin self-approval | **Not allowed** — admin cannot approve their own expense | 403 Forbidden |
+| 10 | Expense ownership | Derived from the authenticated user (`req.user.id`). The create form therefore has **no employee field**: an expense is always raised by and for the logged-in user, which prevents users from filing expenses in someone else's name | — |
+| 11 | Admin self-approval | **Not allowed** — admin cannot approve their own expense. The seed includes two admins (`admin@example.com`, `finance.admin@example.com`) so an admin's own expense can be approved by the other | 403 Forbidden |
 | 12 | Currency | INR (₹) — single currency, no conversion | — |
 | 13 | Invalid status transitions | Rejected with HTTP 409 and descriptive message | 409 Conflict |
 | 14 | Workflow history | Every status transition creates an immutable history record | — |
 | 15 | Status + history persistence | Written in a **single database transaction** | — |
-| 16 | Automated transition actor | Recorded as the **system admin** user with an explicit action name | — |
+| 16 | Automated transition actor | Recorded as the **system admin** user (the earliest-created admin) with an explicit action name | — |
+| 17 | `FAILED` status | **Reserved.** The state and the `PROCESSING → FAILED` transition exist in the schema and state machine, but in this MVP processing is a synchronous, in-transaction step with no external dependency, so nothing currently fails into it. A database error rolls the whole submit back and the expense stays `DRAFT` | — |
 
 ---
 
@@ -128,7 +129,7 @@ DRAFT → SUBMITTED → PROCESSING ─┬─→ APPROVAL_REQUIRED ─┬─→ A
 |---|---|---|
 | `REJECTED` | **Yes** | Admin rejected the expense. In MVP, this is permanent. The user must create a new expense |
 | `COMPLETED` | **Yes** | Expense fully processed and closed |
-| `FAILED` | **Yes** | Processing error; requires manual investigation outside the system |
+| `FAILED` | **Yes** | Processing error; requires manual investigation outside the system. Reserved — not produced by the MVP (see rule 17) |
 
 ### 3.5 MVP Decision: No Resubmission of Rejected Expenses
 

@@ -48,6 +48,20 @@ async function main(): Promise<void> {
     },
   });
 
+  // Second admin — admins cannot approve their own expenses (APPR-3), so a
+  // second approver is needed for any expense an admin submits for themselves.
+  const financeAdmin = await prisma.user.upsert({
+    where: { email: 'finance.admin@example.com' },
+    update: { password_hash: adminPasswordHash },
+    create: {
+      name: 'Finance Admin',
+      email: 'finance.admin@example.com',
+      password_hash: adminPasswordHash,
+      role: UserRole.ADMIN,
+      status: UserStatus.ACTIVE,
+    },
+  });
+
   // Inactive user — required for AUTH-008 test scenario
   const inactive = await prisma.user.upsert({
     where: { email: 'inactive@example.com' },
@@ -61,7 +75,17 @@ async function main(): Promise<void> {
     },
   });
 
-  console.log(`✅ Users created: ${john.name}, ${jane.name}, ${admin.name}, ${inactive.name}`);
+  console.log(
+    `✅ Users ready: ${john.name}, ${jane.name}, ${admin.name}, ${financeAdmin.name}, ${inactive.name}`,
+  );
+
+  // Sample expenses are only inserted into an empty database, so the seed can
+  // run on every container start without creating duplicates.
+  if ((await prisma.expense.count()) > 0) {
+    console.log('ℹ️  Expenses already present — skipping sample expenses');
+    console.log('🎉 Seeding complete!');
+    return;
+  }
 
   // ─── Expenses ─────────────────────────────────────────────────────────────
 
@@ -97,7 +121,7 @@ async function main(): Promise<void> {
     },
   });
 
-  // 3. Software License — Jane — Sales — Software — SUBMITTED
+  // 3. Software License — Jane — Sales — Software — COMPLETED (auto-approved, < ₹5,000)
   const expense3 = await prisma.expense.create({
     data: {
       title: 'Software License',
@@ -108,7 +132,7 @@ async function main(): Promise<void> {
       expense_date: new Date('2026-11-10'),
       description: 'Annual CRM software license renewal',
       priority: ExpensePriority.MEDIUM,
-      status: ExpenseStatus.SUBMITTED,
+      status: ExpenseStatus.COMPLETED,
       created_by: jane.id,
     },
   });
@@ -173,7 +197,7 @@ async function main(): Promise<void> {
     },
   });
 
-  // Expense 3 (SUBMITTED): CREATED → SUBMITTED
+  // Expense 3 (COMPLETED): auto-approval path — below the ₹5,000 threshold
   await prisma.expenseHistory.createMany({
     data: [
       {
@@ -191,6 +215,28 @@ async function main(): Promise<void> {
         action: 'SUBMITTED',
         comments: 'Expense submitted for review',
         performed_by: jane.id,
+      },
+      {
+        expense_id: expense3.id,
+        from_status: ExpenseStatus.SUBMITTED,
+        to_status: ExpenseStatus.PROCESSING,
+        action: 'PROCESSING',
+        performed_by: admin.id,
+      },
+      {
+        expense_id: expense3.id,
+        from_status: ExpenseStatus.PROCESSING,
+        to_status: ExpenseStatus.APPROVED,
+        action: 'AUTO_APPROVED',
+        comments: 'Below approval threshold',
+        performed_by: admin.id,
+      },
+      {
+        expense_id: expense3.id,
+        from_status: ExpenseStatus.APPROVED,
+        to_status: ExpenseStatus.COMPLETED,
+        action: 'COMPLETED',
+        performed_by: admin.id,
       },
     ],
   });

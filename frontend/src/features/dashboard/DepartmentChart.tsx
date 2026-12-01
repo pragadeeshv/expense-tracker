@@ -27,7 +27,7 @@ export default function DepartmentChart({ stats }: DepartmentChartProps) {
     <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', height: '100%' }}>
       <CardHeader
         title="Spending by Department"
-        titleTypographyProps={{ variant: 'subtitle1', fontWeight: 600 }}
+        slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }}
       />
       <CardContent sx={{ pt: 0, pb: 2 }}>
         <ResponsiveContainer width="100%" height={260}>

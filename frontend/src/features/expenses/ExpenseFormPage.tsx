@@ -145,7 +145,7 @@ export default function ExpenseFormPage() {
       <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', maxWidth: 760 }}>
         <CardHeader
           title={isEdit ? 'Edit Expense Details' : 'Fill in the expense details'}
-          titleTypographyProps={{ variant: 'subtitle1', fontWeight: 600 }}
+          slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }}
         />
         <CardContent>
           {submitError && <Alert severity="error" sx={{ mb: 2 }}>{submitError}</Alert>}

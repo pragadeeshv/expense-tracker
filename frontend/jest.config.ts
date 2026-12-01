@@ -2,6 +2,8 @@ import type { Config } from 'jest';
 
 const config: Config = {
   testEnvironment: 'jsdom',
+  // Reset mock call history between tests (implementations are kept)
+  clearMocks: true,
   transform: {
     '^.+\\.(t|j)sx?$': [
       '@swc/jest',
@@ -27,6 +29,8 @@ const config: Config = {
     '!src/vite-env.d.ts',
     '!src/**/*.d.ts',
     '!src/tests/**',
+    // Vite-only module (import.meta.env); replaced by src/tests/mocks/env.ts under Jest
+    '!src/config/env.ts',
   ],
   coverageDirectory: 'coverage',
   coverageThreshold: {
@@ -38,6 +42,8 @@ const config: Config = {
     },
   },
   moduleNameMapper: {
+    // config/env.ts uses Vite's `import.meta.env`, which Jest cannot load
+    '^(\\.{1,2}/)+config/env$': '<rootDir>/src/tests/mocks/env.ts',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
 };

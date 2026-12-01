@@ -18,11 +18,11 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import StatusBadge from '../../components/common/StatusBadge';
 import PriorityBadge from '../../components/common/PriorityBadge';
 import { formatCurrency, formatDate } from '../../utils/format';
-import type { ExpenseDTO } from '../../types/expense.types';
+import type { ExpenseDTO, ExpenseListParams } from '../../types/expense.types';
 import type { ExpensesFilter } from './expensesSlice';
 import EmptyState from '../../components/feedback/EmptyState';
 
-type SortKey = 'createdAt' | 'amount' | 'expenseDate' | 'title';
+type SortKey = NonNullable<ExpenseListParams['sortBy']>;
 
 interface ExpenseTableProps {
   expenses: ExpenseDTO[];
@@ -50,6 +50,9 @@ export default function ExpenseTable({ expenses, filter, onSort, onDelete }: Exp
         <TableHead>
           <TableRow sx={{ '& th': { fontWeight: 600, bgcolor: 'grey.50' } }}>
             <TableCell>
+              <TableSortLabel {...sortable('id')}>ID</TableSortLabel>
+            </TableCell>
+            <TableCell>
               <TableSortLabel {...sortable('title')}>Title</TableSortLabel>
             </TableCell>
             <TableCell>Department</TableCell>
@@ -58,12 +61,12 @@ export default function ExpenseTable({ expenses, filter, onSort, onDelete }: Exp
               <TableSortLabel {...sortable('amount')}>Amount</TableSortLabel>
             </TableCell>
             <TableCell>
-              <TableSortLabel {...sortable('expenseDate')}>Date</TableSortLabel>
+              <TableSortLabel {...sortable('expense_date')}>Date</TableSortLabel>
             </TableCell>
             <TableCell>Priority</TableCell>
             <TableCell>Status</TableCell>
             <TableCell>
-              <TableSortLabel {...sortable('createdAt')}>Created</TableSortLabel>
+              <TableSortLabel {...sortable('created_at')}>Created</TableSortLabel>
             </TableCell>
             <TableCell align="center">Actions</TableCell>
           </TableRow>
@@ -71,6 +74,11 @@ export default function ExpenseTable({ expenses, filter, onSort, onDelete }: Exp
         <TableBody>
           {expenses.map((expense) => (
             <TableRow key={expense.id} hover>
+              <TableCell>
+                <Typography variant="body2" color="text.secondary">
+                  #{expense.id}
+                </Typography>
+              </TableCell>
               <TableCell>
                 <Typography
                   variant="body2"

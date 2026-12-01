@@ -144,7 +144,7 @@ export default function ExpenseDetailPage() {
           <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
             <CardHeader
               title="Expense Details"
-              titleTypographyProps={{ variant: 'subtitle1', fontWeight: 600 }}
+              slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }}
             />
             <CardContent>
               <Grid container spacing={1.5} rowSpacing={1.5}>

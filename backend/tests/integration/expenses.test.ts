@@ -620,6 +620,66 @@ describe('GET /api/expenses — search, filter, sort, pagination', () => {
     const expected = Math.ceil((body.meta?.totalCount ?? 0) / 2);
     expect(body.meta?.totalPages).toBe(expected);
   });
+
+  it('QUERY-019: filter by category returns only matching expenses', async () => {
+    await createTestExpense(app, userToken, { title: 'Laptop Bag', category: 'Supplies' });
+    const res = await request(app)
+      .get('/api/expenses?category=Supplies')
+      .set('Authorization', `Bearer ${userToken}`);
+    const body = res.body as ApiResponse<Array<{ title: string; category: string }>>;
+
+    expect(res.status).toBe(200);
+    expect(body.data?.length).toBeGreaterThan(0);
+    expect(body.data?.every((e) => e.category === 'Supplies')).toBe(true);
+  });
+
+  it('QUERY-020: filter by priority returns only matching expenses', async () => {
+    const res = await request(app)
+      .get('/api/expenses?priority=HIGH')
+      .set('Authorization', `Bearer ${userToken}`);
+    const body = res.body as ApiResponse<Array<{ title: string; priority: string }>>;
+
+    expect(res.status).toBe(200);
+    expect(body.data?.map((e) => e.title)).toEqual(['Office Dinner']);
+  });
+
+  it('QUERY-021: invalid priority value returns 400', async () => {
+    const res = await request(app)
+      .get('/api/expenses?priority=URGENT')
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(res.status).toBe(400);
+  });
+
+  it('QUERY-022: startDate/endDate filter on expense date (inclusive)', async () => {
+    await createTestExpense(app, userToken, { title: 'Early', expenseDate: '2026-01-05' });
+    await createTestExpense(app, userToken, { title: 'Late', expenseDate: '2026-03-20' });
+    const res = await request(app)
+      .get('/api/expenses?startDate=2026-01-01&endDate=2026-01-05')
+      .set('Authorization', `Bearer ${userToken}`);
+    const body = res.body as ApiResponse<Array<{ title: string }>>;
+
+    expect(res.status).toBe(200);
+    expect(body.data?.map((e) => e.title)).toEqual(['Early']);
+  });
+
+  it('QUERY-023: malformed date filter returns 400', async () => {
+    const res = await request(app)
+      .get('/api/expenses?startDate=05-01-2026')
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(res.status).toBe(400);
+  });
+
+  it('QUERY-024: sort by id ascending', async () => {
+    const res = await request(app)
+      .get('/api/expenses?sortBy=id&sortOrder=asc')
+      .set('Authorization', `Bearer ${userToken}`);
+    const ids = (res.body as ApiResponse<Array<{ id: number }>>).data?.map((e) => e.id) ?? [];
+
+    expect(res.status).toBe(200);
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+  });
 });
 
 // ─── Error handling ──────────────────────────────────────────────────────────

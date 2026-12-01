@@ -102,7 +102,6 @@ export default function UserManagementPage() {
                 <TableRow sx={{ '& th': { fontWeight: 600, bgcolor: 'grey.50' } }}>
                   <TableCell>Name</TableCell>
                   <TableCell>Email</TableCell>
-                  <TableCell>Department</TableCell>
                   <TableCell>Role</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell align="center">Actions</TableCell>
@@ -120,9 +119,6 @@ export default function UserManagementPage() {
                       <Typography variant="body2" color="text.secondary">
                         {user.email}
                       </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">{user.department ?? '—'}</Typography>
                     </TableCell>
                     <TableCell>
                       <Chip

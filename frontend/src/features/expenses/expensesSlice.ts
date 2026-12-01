@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { expensesService } from './expensesService';
-import type { ExpenseDTO } from '../../types/expense.types';
+import type { ExpenseDTO, ExpenseListParams } from '../../types/expense.types';
 import type { PaginationMeta } from '../../types/api.types';
 import { extractErrorMessage } from '../../utils/errors';
 
@@ -13,7 +13,9 @@ export interface ExpensesFilter {
   category: string;
   priority: string;
   search: string;
-  sortBy: string;
+  startDate: string;
+  endDate: string;
+  sortBy: NonNullable<ExpenseListParams['sortBy']>;
   sortOrder: 'asc' | 'desc';
 }
 
@@ -33,7 +35,9 @@ const defaultFilter: ExpensesFilter = {
   category: '',
   priority: '',
   search: '',
-  sortBy: 'createdAt',
+  startDate: '',
+  endDate: '',
+  sortBy: 'created_at',
   sortOrder: 'desc',
 };
 
@@ -49,14 +53,16 @@ export const fetchExpensesThunk = createAsyncThunk(
   'expenses/fetchList',
   async (filter: ExpensesFilter, { rejectWithValue }) => {
     try {
-      const params = {
+      const params: ExpenseListParams = {
         page: filter.page,
         pageSize: filter.pageSize,
-        ...(filter.status && { status: filter.status }),
+        ...(filter.status && { status: filter.status as ExpenseDTO['status'] }),
         ...(filter.department && { department: filter.department }),
         ...(filter.category && { category: filter.category }),
-        ...(filter.priority && { priority: filter.priority }),
+        ...(filter.priority && { priority: filter.priority as ExpenseDTO['priority'] }),
         ...(filter.search && { search: filter.search }),
+        ...(filter.startDate && { startDate: filter.startDate }),
+        ...(filter.endDate && { endDate: filter.endDate }),
         sortBy: filter.sortBy,
         sortOrder: filter.sortOrder,
       };

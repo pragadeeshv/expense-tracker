@@ -19,7 +19,7 @@ A production-ready **Expense Management and Approval Platform** built with Node.
 ```bash
 # 1. Clone the repository
 git clone <repository-url>
-cd expense-tracker-api
+cd expense-tracker/backend
 
 # 2. Set up environment variables
 cp .env.example .env
@@ -51,18 +51,16 @@ The API will be available at `http://localhost:3000`.
 
 ## Docker Quick Start
 
-```bash
-# Start API + PostgreSQL with a single command
-docker-compose up
+The full stack (database, API and frontend) is started from the repository root.
+See the [root README](../README.md#quick-start-docker):
 
-# To rebuild after code changes
-docker-compose up --build
+```bash
+cd ..
+cp .env.example .env      # set JWT_SECRET
+docker compose up --build
 ```
 
-The API will be available at `http://localhost:3000`.  
-The database runs on port `5432` and is fully managed by Docker Compose.
-
-> **API Documentation:** Once running, open **`http://localhost:3000/api/docs`** in your browser for the interactive Swagger UI.
+The API container applies migrations and seeds the database on start.
 
 ---
 
@@ -158,9 +156,10 @@ All endpoints are prefixed with `/api`. Protected endpoints require a `Bearer` t
 | `NODE_ENV` | Runtime environment | `development` |
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@localhost:5432/expense_tracker?schema=public` |
 | `JWT_SECRET` | Secret key for signing JWT tokens | `super_secret_key` |
-| `JWT_EXPIRES_IN` | JWT token expiry duration | `7d` |
+| `JWT_EXPIRES_IN` | JWT token expiry duration | `24h` |
+| `AUTO_APPROVE_THRESHOLD` | Expenses below this amount (₹) are approved automatically | `5000` |
 | `BCRYPT_SALT_ROUNDS` | bcrypt hashing cost factor | `10` |
-| `CORS_ORIGIN` | Allowed CORS origins (comma-separated) | `http://localhost:3000` |
+| `CORS_ORIGIN` | Allowed CORS origins (comma-separated) | `http://localhost:5173` |
 | `LOG_LEVEL` | Pino log level | `info` |
 
 ---

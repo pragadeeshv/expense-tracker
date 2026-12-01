@@ -7,6 +7,9 @@ export function streamExpenseUpdatesHandler(req: Request, res: Response): void {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  // Stop nginx and similar reverse proxies from buffering the stream
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
 
   // L-3: Send initial named event per API_SPECIFICATION.md §9.1
   res.write('event: connected\ndata: {}\n\n');

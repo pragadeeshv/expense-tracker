@@ -144,10 +144,13 @@ export default function LoginPage() {
           {/* Demo credentials hint */}
           <Box sx={{ mt: 3, p: 1.5, bgcolor: 'grey.100', borderRadius: 1 }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-              <strong>Admin:</strong> admin@example.com / Admin@123
+              <strong>Admin:</strong> admin@example.com / admin123
             </Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-              <strong>Employee:</strong> john.doe@example.com / Employee@123
+              <strong>Second admin:</strong> finance.admin@example.com / admin123
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+              <strong>Employee:</strong> john@example.com / password123
             </Typography>
           </Box>
         </CardContent>
